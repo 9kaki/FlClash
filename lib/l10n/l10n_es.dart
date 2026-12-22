@@ -5688,4 +5688,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => 'Ocultar suscripciones';
+
+  @override
+  String get networkTest => 'Prueba de red';
+
+  @override
+  String get speedTest => 'Prueba de velocidad';
+
+  @override
+  String get speedTestStart => 'Iniciar prueba';
+
+  @override
+  String get speedTestConnecting => 'Conectando';
+
+  @override
+  String get speedTestDone => 'Completado';
+
+  @override
+  String get speedTestFailed => 'Prueba fallida';
+
+  @override
+  String get speedTestIdleUnit => 'Mbps';
+
+  @override
+  String get speedTestResults => 'Resultados';
+
+  @override
+  String get speedTestJitter => 'Jitter';
+
+  @override
+  String get speedTestOutbound => 'Nodo de salida';
+
+  @override
+  String get speedTestOutboundDesc => 'Elige un nodo para probar';
+
+  @override
+  String get speedTestCurrentOutbound => 'Salida actual';
 }

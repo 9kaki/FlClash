@@ -1621,5 +1621,17 @@
   "managedScriptRegenerateDesc": "Applique le script et les interrupteurs à toutes les fusions.",
   "mergeMoveUp": "Monter",
   "mergeMoveDown": "Descendre",
-  "mergeCollapseMembers": "Masquer les abonnements"
+  "mergeCollapseMembers": "Masquer les abonnements",
+  "networkTest": "Test réseau",
+  "speedTest": "Test de débit",
+  "speedTestStart": "Démarrer le test",
+  "speedTestConnecting": "Connexion",
+  "speedTestDone": "Terminé",
+  "speedTestFailed": "Échec du test",
+  "speedTestIdleUnit": "Mbps",
+  "speedTestResults": "Résultats",
+  "speedTestJitter": "Gigue",
+  "speedTestOutbound": "Nœud de sortie",
+  "speedTestOutboundDesc": "Choisir un nœud à tester",
+  "speedTestCurrentOutbound": "Sortie actuelle"
 }

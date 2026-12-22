@@ -1621,5 +1621,17 @@
   "managedScriptRegenerateDesc": "스크립트와 스위치 변경을 모든 병합에 적용합니다.",
   "mergeMoveUp": "위로",
   "mergeMoveDown": "아래로",
-  "mergeCollapseMembers": "구독 숨기기"
+  "mergeCollapseMembers": "구독 숨기기",
+  "networkTest": "네트워크 테스트",
+  "speedTest": "속도 테스트",
+  "speedTestStart": "테스트 시작",
+  "speedTestConnecting": "연결 중",
+  "speedTestDone": "테스트 완료",
+  "speedTestFailed": "테스트 실패",
+  "speedTestIdleUnit": "Mbps",
+  "speedTestResults": "테스트 결과",
+  "speedTestJitter": "지터",
+  "speedTestOutbound": "출구 노드",
+  "speedTestOutboundDesc": "테스트할 노드 선택",
+  "speedTestCurrentOutbound": "현재 출구"
 }

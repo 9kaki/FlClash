@@ -1621,5 +1621,17 @@
   "managedScriptRegenerateDesc": "スクリプトとスイッチの変更をすべての統合に反映します。",
   "mergeMoveUp": "上へ",
   "mergeMoveDown": "下へ",
-  "mergeCollapseMembers": "サブスクリプションを隠す"
+  "mergeCollapseMembers": "サブスクリプションを隠す",
+  "networkTest": "ネットワークテスト",
+  "speedTest": "速度テスト",
+  "speedTestStart": "測定を開始",
+  "speedTestConnecting": "接続中",
+  "speedTestDone": "測定完了",
+  "speedTestFailed": "測定失敗",
+  "speedTestIdleUnit": "Mbps",
+  "speedTestResults": "測定結果",
+  "speedTestJitter": "ジッター",
+  "speedTestOutbound": "出口ノード",
+  "speedTestOutboundDesc": "測定するノードを選択",
+  "speedTestCurrentOutbound": "現在の出口"
 }

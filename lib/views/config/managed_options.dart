@@ -234,7 +234,7 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
         name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: ListTextScope.of(context).header.of(context),
+        style: ListTextScope.of(context).title.of(context),
       ),
       subtitle: locked
           ? Text(context.appLocalizations.ruleOptionsLockedGroup)

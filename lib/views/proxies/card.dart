@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/speed_test.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,6 +121,14 @@ class ProxyCard extends ConsumerWidget {
           checked: pinned,
           onPressed: () => _handleSelect(ref),
         ),
+      PopupMenuItem(
+        glyph: AppGlyphs.speed,
+        label: appLocalizations.networkTest,
+        onPressed: () => BaseNavigator.push(
+          context,
+          SpeedTestView(initialProxy: proxy.name, groupName: groupName),
+        ),
+      ),
       if (addable)
         PopupMenuItem(
           glyph: AppGlyphs.listAdd,

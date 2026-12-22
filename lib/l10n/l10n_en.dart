@@ -5631,4 +5631,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => 'Hide subscriptions';
+
+  @override
+  String get networkTest => 'Network test';
+
+  @override
+  String get speedTest => 'Speed test';
+
+  @override
+  String get speedTestStart => 'Start test';
+
+  @override
+  String get speedTestConnecting => 'Connecting';
+
+  @override
+  String get speedTestDone => 'Finished';
+
+  @override
+  String get speedTestFailed => 'Test failed';
+
+  @override
+  String get speedTestIdleUnit => 'Mbps';
+
+  @override
+  String get speedTestResults => 'Results';
+
+  @override
+  String get speedTestJitter => 'Jitter';
+
+  @override
+  String get speedTestOutbound => 'Outbound node';
+
+  @override
+  String get speedTestOutboundDesc => 'Choose a node to test';
+
+  @override
+  String get speedTestCurrentOutbound => 'Current outbound';
 }

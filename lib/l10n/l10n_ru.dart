@@ -5629,4 +5629,40 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => 'Скрыть подписки';
+
+  @override
+  String get networkTest => 'Сетевой тест';
+
+  @override
+  String get speedTest => 'Тест скорости';
+
+  @override
+  String get speedTestStart => 'Начать тест';
+
+  @override
+  String get speedTestConnecting => 'Подключение';
+
+  @override
+  String get speedTestDone => 'Готово';
+
+  @override
+  String get speedTestFailed => 'Ошибка теста';
+
+  @override
+  String get speedTestIdleUnit => 'Mbps';
+
+  @override
+  String get speedTestResults => 'Результаты';
+
+  @override
+  String get speedTestJitter => 'Джиттер';
+
+  @override
+  String get speedTestOutbound => 'Исходящий узел';
+
+  @override
+  String get speedTestOutboundDesc => 'Выберите узел для теста';
+
+  @override
+  String get speedTestCurrentOutbound => 'Текущий выход';
 }

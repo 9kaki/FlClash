@@ -1832,5 +1832,17 @@
   "managedScriptRegenerateDesc": "Applies the script and switch changes to all merges.",
   "mergeMoveUp": "Move up",
   "mergeMoveDown": "Move down",
-  "mergeCollapseMembers": "Hide subscriptions"
+  "mergeCollapseMembers": "Hide subscriptions",
+  "networkTest": "Network test",
+  "speedTest": "Speed test",
+  "speedTestStart": "Start test",
+  "speedTestConnecting": "Connecting",
+  "speedTestDone": "Finished",
+  "speedTestFailed": "Test failed",
+  "speedTestIdleUnit": "Mbps",
+  "speedTestResults": "Results",
+  "speedTestJitter": "Jitter",
+  "speedTestOutbound": "Outbound node",
+  "speedTestOutboundDesc": "Choose a node to test",
+  "speedTestCurrentOutbound": "Current outbound"
 }

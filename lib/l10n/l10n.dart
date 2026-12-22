@@ -9842,6 +9842,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide subscriptions'**
   String get mergeCollapseMembers;
+
+  /// No description provided for @networkTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Network test'**
+  String get networkTest;
+
+  /// No description provided for @speedTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed test'**
+  String get speedTest;
+
+  /// No description provided for @speedTestStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start test'**
+  String get speedTestStart;
+
+  /// No description provided for @speedTestConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get speedTestConnecting;
+
+  /// No description provided for @speedTestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get speedTestDone;
+
+  /// No description provided for @speedTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Test failed'**
+  String get speedTestFailed;
+
+  /// No description provided for @speedTestIdleUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Mbps'**
+  String get speedTestIdleUnit;
+
+  /// No description provided for @speedTestResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get speedTestResults;
+
+  /// No description provided for @speedTestJitter.
+  ///
+  /// In en, this message translates to:
+  /// **'Jitter'**
+  String get speedTestJitter;
+
+  /// No description provided for @speedTestOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound node'**
+  String get speedTestOutbound;
+
+  /// No description provided for @speedTestOutboundDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a node to test'**
+  String get speedTestOutboundDesc;
+
+  /// No description provided for @speedTestCurrentOutbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Current outbound'**
+  String get speedTestCurrentOutbound;
 }
 
 class _AppLocalizationsDelegate
