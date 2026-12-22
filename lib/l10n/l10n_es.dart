@@ -5620,7 +5620,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get managedScript => 'Script alojado';
 
   @override
-  String get managedScriptSource => 'Origen del script';
+  String get managedScriptSource => 'Recurso del script';
 
   @override
   String get managedScriptSourceInvalid => 'Introduce un enlace http o https';
@@ -5643,7 +5643,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get managedScriptVersionNone => 'Sin versión declarada';
 
   @override
-  String get managedScriptSync => 'Sincronizar desde el origen';
+  String get managedScriptSync => 'Sincronizar';
 
   @override
   String get managedScriptSyncDesc =>

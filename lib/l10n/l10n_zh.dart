@@ -5258,7 +5258,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedScript => '托管脚本';
 
   @override
-  String get managedScriptSource => '脚本来源';
+  String get managedScriptSource => '脚本资源';
 
   @override
   String get managedScriptSourceInvalid => '请填写 http 或 https 链接';
@@ -5281,7 +5281,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managedScriptVersionNone => '未声明版本';
 
   @override
-  String get managedScriptSync => '从来源同步';
+  String get managedScriptSync => '同步';
 
   @override
   String get managedScriptSyncDesc => '下载脚本，并重新合并所有订阅。';

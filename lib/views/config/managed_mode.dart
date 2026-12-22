@@ -12,6 +12,11 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+String managedScriptLabelOf(BuildContext context, String? source) {
+  final name = source?.urlFileName.fileStem ?? '';
+  return name.isEmpty ? context.appLocalizations.managedScriptUnset : name;
+}
+
 /// The managed script a merge runs, in the page every entry opens.
 class ManagedModeView extends ConsumerStatefulWidget {
   const ManagedModeView({super.key});
@@ -149,18 +154,44 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
     _regenerate();
   }
 
+  List<PopupMenuItem> _sourceMenuItems(ManagedScriptState state) {
+    final appLocalizations = context.appLocalizations;
+    final source = state.source;
+    return [
+      PopupMenuItem(
+        glyph: AppGlyphs.edit,
+        label: appLocalizations.edit,
+        onPressed: () => unawaited(_handleEditSource()),
+      ),
+      PopupMenuItem(
+        glyph: AppGlyphs.sync,
+        label: appLocalizations.sync,
+        onPressed: () => unawaited(_handleSync()),
+      ),
+      PopupMenuItem(
+        glyph: AppGlyphs.copy,
+        label: appLocalizations.copyLink,
+        onPressed: source == null
+            ? null
+            : () => unawaited(dialogs.copy(source)),
+      ),
+    ];
+  }
+
   Widget _buildScript(ManagedScriptState state) {
     final appLocalizations = context.appLocalizations;
-    final enabled = state.source != null || state.hasContent;
     return generateSection(
       title: appLocalizations.managedScript,
       items: [
-        ListItem(
-          leading: const GlyphIcon(AppGlyphs.link),
-          title: Text(appLocalizations.managedScriptSource),
-          subtitle: Text(state.source ?? appLocalizations.managedScriptUnset),
-          trailing: const GlyphIcon(AppGlyphs.chevronForward),
-          onTap: _handleEditSource,
+        ContextMenuRegion(
+          menuItems: _sourceMenuItems(state),
+          child: ListItem(
+            leading: const GlyphIcon(AppGlyphs.link),
+            title: Text(appLocalizations.managedScriptSource),
+            subtitle: Text(managedScriptLabelOf(context, state.source)),
+            trailing: const GlyphIcon(AppGlyphs.chevronForward),
+            onTap: _handleEditSource,
+          ),
         ),
         ListItem(
           leading: const GlyphIcon(AppGlyphs.code),
@@ -169,24 +200,8 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
                 ? appLocalizations.managedScriptLocal
                 : appLocalizations.managedScriptEmpty,
           ),
-          subtitle: switch (state.version) {
-            final version? => Text(
-              appLocalizations.managedScriptVersion(version),
-            ),
-            null => null,
-          },
           trailing: const GlyphIcon(AppGlyphs.chevronForward),
           onTap: _handleEdit,
-        ),
-        ListItem(
-          leading: const GlyphIcon(AppGlyphs.sync),
-          title: Text(
-            enabled
-                ? appLocalizations.managedScriptSync
-                : appLocalizations.managedScriptEnable,
-          ),
-          subtitle: Text(appLocalizations.managedScriptSyncDesc),
-          onTap: _handleSync,
         ),
         if (state.hasContent || state.source != null)
           ListItem(
@@ -297,15 +312,16 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
   Widget _buildRow() {
     final appLocalizations = context.appLocalizations;
     final state = _state;
-    final subtitle = state == null
-        ? null
-        : state.source ?? appLocalizations.managedScriptUnset;
     return ListItem(
       leading: const GlyphIcon(AppGlyphs.code),
       title: Text(appLocalizations.managedMode),
       subtitle: state == null
           ? null
-          : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          : Text(
+              managedScriptLabelOf(context, state.source),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: const GlyphIcon(AppGlyphs.chevronForward),
       onTap: () async {
         await BaseNavigator.push<void>(context, const ManagedModeView());

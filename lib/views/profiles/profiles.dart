@@ -679,7 +679,7 @@ class ProfileItem extends ConsumerWidget {
           title: ChipTitle(
             title: profile.realLabel,
             expire: subscriptionInfo?.expireDate,
-            permanent: (subscriptionInfo?.total ?? 0) > 0,
+            permanent: !profile.isBundle && (subscriptionInfo?.total ?? 0) > 0,
             style: AppTextStyle.headline.of(context),
           ),
           subtitle: Text(

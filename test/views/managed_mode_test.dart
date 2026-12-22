@@ -48,7 +48,7 @@ void main() {
     expect(find.text(l10n.managedScriptSource), findsOne);
     expect(find.text(l10n.managedScriptUnset), findsOne);
     expect(find.text(l10n.managedScriptEmpty), findsOne);
-    expect(find.text(l10n.managedScriptEnable), findsOne);
+    expect(find.text(l10n.managedScriptSync), findsNothing);
     expect(tester.takeException(), null);
   });
 }

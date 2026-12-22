@@ -9726,7 +9726,7 @@ abstract class AppLocalizations {
   /// No description provided for @managedScriptSource.
   ///
   /// In en, this message translates to:
-  /// **'Script source'**
+  /// **'Script resource'**
   String get managedScriptSource;
 
   /// No description provided for @managedScriptSourceInvalid.
@@ -9768,7 +9768,7 @@ abstract class AppLocalizations {
   /// No description provided for @managedScriptSync.
   ///
   /// In en, this message translates to:
-  /// **'Sync from the source'**
+  /// **'Sync'**
   String get managedScriptSync;
 
   /// No description provided for @managedScriptSyncDesc.

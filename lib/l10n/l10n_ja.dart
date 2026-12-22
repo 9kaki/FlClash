@@ -5308,7 +5308,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedScript => 'ホストスクリプト';
 
   @override
-  String get managedScriptSource => 'スクリプトの取得元';
+  String get managedScriptSource => 'スクリプトリソース';
 
   @override
   String get managedScriptSourceInvalid => 'http または https のリンクを入力してください';
@@ -5331,7 +5331,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get managedScriptVersionNone => 'バージョン未宣言';
 
   @override
-  String get managedScriptSync => '取得元から同期';
+  String get managedScriptSync => '同期';
 
   @override
   String get managedScriptSyncDesc => 'スクリプトをダウンロードし、すべての統合をやり直します。';

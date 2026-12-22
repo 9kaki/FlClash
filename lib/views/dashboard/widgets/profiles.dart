@@ -81,9 +81,11 @@ class ProfilesCard extends ConsumerWidget {
         fromProviders || profile.isBundle
             ? appLocalizations.profileShortestDaysLeft(_daysLeft(expiry))
             : appLocalizations.profileDaysLeft(_daysLeft(expiry)),
-      (_, null, true) => appLocalizations.longTermSubscription,
+      (final profile?, null, true) when !profile.isBundle =>
+        appLocalizations.longTermSubscription,
       (final profile?, null, false)
-          when (profile.subscriptionInfo?.total ?? 0) > 0 =>
+          when !profile.isBundle &&
+              (profile.subscriptionInfo?.total ?? 0) > 0 =>
         appLocalizations.longTermSubscription,
       (final profile?, null, false) => _sourceOf(context, profile.type),
       _ => null,

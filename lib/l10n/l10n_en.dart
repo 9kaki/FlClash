@@ -5564,7 +5564,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get managedScript => 'Hosted script';
 
   @override
-  String get managedScriptSource => 'Script source';
+  String get managedScriptSource => 'Script resource';
 
   @override
   String get managedScriptSourceInvalid => 'Enter an http or https link';
@@ -5587,7 +5587,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get managedScriptVersionNone => 'No version declared';
 
   @override
-  String get managedScriptSync => 'Sync from the source';
+  String get managedScriptSync => 'Sync';
 
   @override
   String get managedScriptSyncDesc =>

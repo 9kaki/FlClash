@@ -5394,7 +5394,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get managedScript => '호스팅 스크립트';
 
   @override
-  String get managedScriptSource => '스크립트 소스';
+  String get managedScriptSource => '스크립트 리소스';
 
   @override
   String get managedScriptSourceInvalid => 'http 또는 https 링크를 입력하세요';
@@ -5417,7 +5417,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get managedScriptVersionNone => '버전 없음';
 
   @override
-  String get managedScriptSync => '소스에서 동기화';
+  String get managedScriptSync => '동기화';
 
   @override
   String get managedScriptSyncDesc => '스크립트를 내려받고 모든 구독을 다시 병합합니다.';

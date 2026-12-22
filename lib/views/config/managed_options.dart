@@ -211,16 +211,13 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
   Widget _buildSwitch({
     required String name,
     required Map<String, String> icons,
-    required bool asGroup,
   }) {
     final locked = _switches?.locked.contains(name) ?? false;
     return ListItem.toggle(
-      leading: asGroup
-          ? SizedBox.square(
-              dimension: 24,
-              child: Center(child: _buildIcon(name, icons)),
-            )
-          : null,
+      leading: SizedBox.square(
+        dimension: 24,
+        child: Center(child: _buildIcon(name, icons)),
+      ),
       title: Text(name),
       subtitle: locked
           ? Text(context.appLocalizations.ruleOptionsLockedGroup)
@@ -256,7 +253,7 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
             title: appLocalizations.ruleOptionsGroups,
             items: [
               for (final name in groupNames)
-                _buildSwitch(name: name, icons: switches.icons, asGroup: true),
+                _buildSwitch(name: name, icons: switches.icons),
             ],
           ),
         if (otherNames.isNotEmpty)
@@ -264,7 +261,7 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
             title: appLocalizations.ruleOptionsOthers,
             items: [
               for (final name in otherNames)
-                _buildSwitch(name: name, icons: switches.icons, asGroup: false),
+                _buildSwitch(name: name, icons: switches.icons),
             ],
           ),
       ],
@@ -357,7 +354,6 @@ class _RuleOptionsItemState extends ConsumerState<RuleOptionsItem> {
     return generateSection(
       items: [
         ListItem(
-          leading: const GlyphIcon(AppGlyphs.toggleOn),
           title: Text(appLocalizations.ruleOptions),
           subtitle: Text(
             appLocalizations.managedScriptOptionsCount(switches.values.length),

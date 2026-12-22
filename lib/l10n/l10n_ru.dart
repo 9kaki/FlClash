@@ -5562,7 +5562,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get managedScript => 'Управляемый скрипт';
 
   @override
-  String get managedScriptSource => 'Источник скрипта';
+  String get managedScriptSource => 'Ресурс скрипта';
 
   @override
   String get managedScriptSourceInvalid => 'Введите ссылку http или https';
@@ -5585,7 +5585,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get managedScriptVersionNone => 'Версия не указана';
 
   @override
-  String get managedScriptSync => 'Синхронизировать из источника';
+  String get managedScriptSync => 'Синхронизировать';
 
   @override
   String get managedScriptSyncDesc =>
