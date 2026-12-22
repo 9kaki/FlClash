@@ -1,0 +1,248 @@
+name: android apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: 'Target ABI'
+        type: choice
+        default: all
+        options:
+          - all
+          - arm64
+          - arm
+          - amd64
+      app_env:
+        description: 'App environment (pre shows the banner, stable does not)'
+        type: choice
+        default: pre
+        options:
+          - pre
+          - stable
+      sign:
+        description: 'required fails fast when a signing secret is missing, auto builds unsigned'
+        type: choice
+        default: required
+        options:
+          - required
+          - auto
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  GO_VERSION: '1.27.3'
+  NDK_VERSION: r28c
+  CA_BUNDLE: cacert-2026-09-25.pem
+  CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      KEYSTORE: ${{ secrets.KEYSTORE }}
+      SIGN_INPUT: ${{ inputs.sign }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Check the tag against the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          app_version="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml | head -1)"
+          tag_version="${GITHUB_REF_NAME#v}"
+          tag_version="${tag_version%%+*}"
+          tag_version="${tag_version%%-*}"
+          echo "app version (pubspec.yaml): $app_version"
+          echo "tag:                        $GITHUB_REF_NAME"
+          if [[ -n "$app_version" && "$tag_version" != "$app_version" ]]; then
+            echo "::warning::The tag names $tag_version but pubspec.yaml is at $app_version. The apk still ships versionName $app_version. Bump pubspec.yaml to release a new version, or tag $app_version to publish what is here."
+          fi
+
+      - name: Report signing mode
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "KEYSTORE:       ${#KEYSTORE} chars"
+          echo "KEY_ALIAS:      ${#KEY_ALIAS} chars"
+          echo "STORE_PASSWORD: ${#STORE_PASSWORD} chars"
+          echo "KEY_PASSWORD:   ${#KEY_PASSWORD} chars"
+          missing=()
+          for name in KEYSTORE KEY_ALIAS STORE_PASSWORD KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || missing+=("$name")
+          done
+          if [[ "${#missing[@]}" -gt 0 ]]; then
+            if [[ "${SIGN_INPUT:-required}" == 'required' ]]; then
+              echo "::error::${missing[*]} resolve to empty strings, so Gradle would fall back to the debug key and a .dev package id. Add them under Settings -> Secrets and variables -> Actions -> Repository secrets. Or run with sign=auto to build unsigned anyway."
+              exit 1
+            fi
+            echo "::warning::${missing[*]} resolve to empty strings. This run ships a .dev package id and cannot upgrade an earlier install."
+          else
+            echo "Signed build: the apk carries com.follow.myclash (a pre build com.follow.myclash.pre) and can upgrade that package's earlier install."
+          fi
+
+      - name: Setup Android signing
+        if: env.KEYSTORE != ''
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE" | base64 --decode > android/app/keystore.jks
+          {
+            echo "storeFile=keystore.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+          echo "keystore: $(wc -c < android/app/keystore.jks) bytes"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+          cache-dependency-path: concord/crates/tsnet/go/go.sum
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Setup NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: true
+          link-to-sdk: true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Fetch CA certificates
+        shell: bash
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          mkdir -p "$(dirname "$bundle")"
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify the signing key
+        if: env.KEYSTORE != ''
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keytool -list -v -alias "$KEY_ALIAS" \
+            -keystore android/app/keystore.jks \
+            -storepass "$STORE_PASSWORD"
+
+      - name: Build APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ARCH: ${{ inputs.arch }}
+          ENV_INPUT: ${{ inputs.app_env }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != *-* ]]; then
+            app_env=stable
+          else
+            app_env="${ENV_INPUT:-pre}"
+          fi
+          args=(android --env "$app_env")
+          if [[ -n "$ARCH" && "$ARCH" != 'all' ]]; then
+            case "$ARCH" in
+              arm) ARCH=armv7 ;;
+            esac
+            args+=(--arch "$ARCH")
+          fi
+          echo "APP_ENV=$app_env" >> "$GITHUB_ENV"
+          echo "building for $app_env"
+          dart tool/package.dart "${args[@]}" -v
+
+      - name: Verify package id
+        id: package
+        env:
+          SIGNED: ${{ env.KEYSTORE != '' }}
+        run: |
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          for apk in dist/*.apk; do
+            echo "$apk"
+            "$build_tools/aapt" dump badging "$apk" | sed -n '1p'
+          done
+          first="$(ls dist/*.apk | head -1)"
+          package="$("$build_tools/aapt" dump badging "$first" |
+            sed -n "1s/^package: name='\([^']*\)'.*/\1/p")"
+          "$build_tools/apksigner" verify --print-certs "$first" |
+            grep -E "certificate DN|SHA-256" | head -2
+
+          base="$(basename "$first" .apk)"
+          if [[ "$(ls dist/*.apk | wc -l)" != '1' ]]; then
+            base="$(printf '%s' "$base" | sed -E 's/-android-.*$/-android-all-abi/')"
+          fi
+          artifact="$base-${APP_ENV}-$(printf '%s' "$GITHUB_SHA" | cut -c1-7)-apk"
+          apk_name="$(basename "$first")"
+          apk_sha="$(sha256sum "$first" | cut -d' ' -f1)"
+
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+          echo "**Package id:** \`$package\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "**Download:** \`$artifact.zip\`, holding \`$apk_name\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "**apk sha256:** \`$apk_sha\`" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SIGNED" == 'true' ]]; then
+            expected="com.follow.myclash"
+            if [[ "$APP_ENV" != 'stable' ]]; then
+              expected="$expected.pre"
+            fi
+            if [[ "$package" != "$expected" ]]; then
+              echo "::error::Signed $APP_ENV build shipped $package instead of $expected. Check the signing files and APP_ENV define."
+              exit 1
+            fi
+          else
+            echo "::warning::Unsigned build: the package id carries the .dev suffix and the key is a throwaway debug key, so this APK cannot upgrade an earlier install. Add KEYSTORE, KEY_ALIAS, STORE_PASSWORD and KEY_PASSWORD to ship com.follow.myclash."
+          fi
+
+      - name: Show artifacts
+        run: ls -lh dist && sha256sum dist/*.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          prerelease: ${{ contains(github.ref_name, '-') }}

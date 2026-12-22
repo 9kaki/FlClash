@@ -9500,6 +9500,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
+
+  /// No description provided for @profileShortestDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day left at the earliest} other{{days} days left at the earliest}}'**
+  String profileShortestDaysLeft(num days);
+
+  /// No description provided for @ruleOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom rule switches'**
+  String get ruleOptions;
+
+  /// No description provided for @ruleOptionsGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy groups'**
+  String get ruleOptionsGroups;
+
+  /// No description provided for @ruleOptionsOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Other options'**
+  String get ruleOptionsOthers;
+
+  /// No description provided for @ruleOptionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This script declares no switches'**
+  String get ruleOptionsEmpty;
+
+  /// No description provided for @ruleOptionsEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A script lists its switches in ruleOptionsEnable; only those can be toggled here.'**
+  String get ruleOptionsEmptyDesc;
+
+  /// No description provided for @ruleOptionsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the script\'s switches'**
+  String get ruleOptionsFailed;
+
+  /// No description provided for @ruleOptionsLockedGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'The fallback rule points here, so it stays on'**
+  String get ruleOptionsLockedGroup;
+
+  /// No description provided for @ruleOptionsRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The script rejected these switches, so they were put back'**
+  String get ruleOptionsRejected;
+
+  /// No description provided for @longTermSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Long term'**
+  String get longTermSubscription;
+
+  /// No description provided for @subscriptionMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription merge'**
+  String get subscriptionMerge;
+
+  /// No description provided for @mergedSubscriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged subscription {index}'**
+  String mergedSubscriptionLabel(Object index);
+
+  /// No description provided for @mergeMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged subscriptions'**
+  String get mergeMembers;
+
+  /// No description provided for @mergeMembersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes are merged in this order; identical nodes are kept once, the earlier subscription winning.'**
+  String get mergeMembersDesc;
+
+  /// No description provided for @mergeAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subscription'**
+  String get mergeAddMember;
+
+  /// No description provided for @mergeAddUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from a link'**
+  String get mergeAddUrl;
+
+  /// No description provided for @mergeAddUrlDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads the subscription and joins it to this merge.'**
+  String get mergeAddUrlDesc;
+
+  /// No description provided for @mergeNoMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription has joined yet'**
+  String get mergeNoMembers;
+
+  /// No description provided for @mergeMemberLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A merge holds up to {count} subscriptions'**
+  String mergeMemberLimit(Object count);
+
+  /// No description provided for @mergeNodePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Node tag'**
+  String get mergeNodePrefix;
+
+  /// No description provided for @mergeNodePrefixValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged {prefix}'**
+  String mergeNodePrefixValue(Object prefix);
+
+  /// No description provided for @mergeNodePrefixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag'**
+  String get mergeNodePrefixNone;
+
+  /// No description provided for @mergeMemberFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out of the merge: {message}'**
+  String mergeMemberFailed(Object message);
+
+  /// No description provided for @mergeReport.
+  ///
+  /// In en, this message translates to:
+  /// **'{proxies} nodes · {duplicates} duplicates · {members} subscriptions'**
+  String mergeReport(Object proxies, Object duplicates, Object members);
+
+  /// No description provided for @mergeRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge again'**
+  String get mergeRegenerate;
+
+  /// No description provided for @mergeLastGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last merge'**
+  String get mergeLastGenerated;
+
+  /// No description provided for @mergeCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse the list'**
+  String get mergeCollapse;
+
+  /// No description provided for @mergeCollapseDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The profiles page shows only the merge; open its card to see the subscriptions.'**
+  String get mergeCollapseDesc;
+
+  /// No description provided for @mergeExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subscriptions'**
+  String get mergeExpand;
+
+  /// No description provided for @mergeMembersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} subscriptions'**
+  String mergeMembersCount(Object count);
+
+  /// No description provided for @mergeProxiesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} nodes'**
+  String mergeProxiesCount(Object count);
+
+  /// No description provided for @mergeSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged {count} configs · {proxies} nodes'**
+  String mergeSummary(Object count, Object proxies);
+
+  /// No description provided for @mergedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merged'**
+  String get mergedBadge;
+
+  /// No description provided for @mergedDeleteMemberTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is merged into “{label}”. Deleting it takes it out of that merge.'**
+  String mergedDeleteMemberTip(Object label);
+
+  /// No description provided for @managedMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted mode'**
+  String get managedMode;
+
+  /// No description provided for @managedModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Every subscription passes through this script before it joins a merge, so nodes and routing are handled one way.'**
+  String get managedModeDesc;
+
+  /// No description provided for @managedScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted script'**
+  String get managedScript;
+
+  /// No description provided for @managedScriptSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Script source'**
+  String get managedScriptSource;
+
+  /// No description provided for @managedScriptSourceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http or https link'**
+  String get managedScriptSourceInvalid;
+
+  /// No description provided for @managedScriptUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get managedScriptUnset;
+
+  /// No description provided for @managedScriptLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited here'**
+  String get managedScriptLocal;
+
+  /// No description provided for @managedScriptEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No script yet'**
+  String get managedScriptEmpty;
+
+  /// No description provided for @managedScriptVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String managedScriptVersion(Object version);
+
+  /// No description provided for @managedScriptVersionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No version declared'**
+  String get managedScriptVersionNone;
+
+  /// No description provided for @managedScriptSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync from the source'**
+  String get managedScriptSync;
+
+  /// No description provided for @managedScriptSyncDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads the script and merges every subscription again.'**
+  String get managedScriptSyncDesc;
+
+  /// No description provided for @managedScriptEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a source'**
+  String get managedScriptEnable;
+
+  /// No description provided for @managedScriptRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the script'**
+  String get managedScriptRestore;
+
+  /// No description provided for @managedScriptRestoreTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging then only dedupes nodes and joins groups; no hosted script runs.'**
+  String get managedScriptRestoreTip;
+
+  /// No description provided for @managedScriptSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced version {version}'**
+  String managedScriptSynced(Object version);
+
+  /// No description provided for @managedScriptOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Script switches'**
+  String get managedScriptOptions;
+
+  /// No description provided for @managedScriptOptionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} switches'**
+  String managedScriptOptionsCount(Object count);
+
+  /// No description provided for @managedScriptRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge every subscription again'**
+  String get managedScriptRegenerate;
+
+  /// No description provided for @managedScriptRegenerateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies the script and switch changes to all merges.'**
+  String get managedScriptRegenerateDesc;
+
+  /// No description provided for @mergeMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get mergeMoveUp;
+
+  /// No description provided for @mergeMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get mergeMoveDown;
+
+  /// No description provided for @mergeCollapseMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide subscriptions'**
+  String get mergeCollapseMembers;
 }
 
 class _AppLocalizationsDelegate

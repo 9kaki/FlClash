@@ -5418,4 +5418,217 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Not generated';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left at the earliest',
+      one: '1 day left at the earliest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleOptions => 'Custom rule switches';
+
+  @override
+  String get ruleOptionsGroups => 'Policy groups';
+
+  @override
+  String get ruleOptionsOthers => 'Other options';
+
+  @override
+  String get ruleOptionsEmpty => 'This script declares no switches';
+
+  @override
+  String get ruleOptionsEmptyDesc =>
+      'A script lists its switches in ruleOptionsEnable; only those can be toggled here.';
+
+  @override
+  String get ruleOptionsFailed => 'Could not read the script\'s switches';
+
+  @override
+  String get ruleOptionsLockedGroup =>
+      'The fallback rule points here, so it stays on';
+
+  @override
+  String get ruleOptionsRejected =>
+      'The script rejected these switches, so they were put back';
+
+  @override
+  String get longTermSubscription => 'Long term';
+
+  @override
+  String get subscriptionMerge => 'Subscription merge';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return 'Merged subscription $index';
+  }
+
+  @override
+  String get mergeMembers => 'Merged subscriptions';
+
+  @override
+  String get mergeMembersDesc =>
+      'Nodes are merged in this order; identical nodes are kept once, the earlier subscription winning.';
+
+  @override
+  String get mergeAddMember => 'Add a subscription';
+
+  @override
+  String get mergeAddUrl => 'Add from a link';
+
+  @override
+  String get mergeAddUrlDesc =>
+      'Downloads the subscription and joins it to this merge.';
+
+  @override
+  String get mergeNoMembers => 'No subscription has joined yet';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return 'A merge holds up to $count subscriptions';
+  }
+
+  @override
+  String get mergeNodePrefix => 'Node tag';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return 'Tagged $prefix';
+  }
+
+  @override
+  String get mergeNodePrefixNone => 'No tag';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return 'Left out of the merge: $message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies nodes · $duplicates duplicates · $members subscriptions';
+  }
+
+  @override
+  String get mergeRegenerate => 'Merge again';
+
+  @override
+  String get mergeLastGenerated => 'Last merge';
+
+  @override
+  String get mergeCollapse => 'Collapse the list';
+
+  @override
+  String get mergeCollapseDesc =>
+      'The profiles page shows only the merge; open its card to see the subscriptions.';
+
+  @override
+  String get mergeExpand => 'Show subscriptions';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return '$count subscriptions';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count nodes';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return 'Merged $count configs · $proxies nodes';
+  }
+
+  @override
+  String get mergedBadge => 'Merged';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return 'This profile is merged into “$label”. Deleting it takes it out of that merge.';
+  }
+
+  @override
+  String get managedMode => 'Hosted mode';
+
+  @override
+  String get managedModeDesc =>
+      'Every subscription passes through this script before it joins a merge, so nodes and routing are handled one way.';
+
+  @override
+  String get managedScript => 'Hosted script';
+
+  @override
+  String get managedScriptSource => 'Script source';
+
+  @override
+  String get managedScriptSourceInvalid => 'Enter an http or https link';
+
+  @override
+  String get managedScriptUnset => 'Not set';
+
+  @override
+  String get managedScriptLocal => 'Edited here';
+
+  @override
+  String get managedScriptEmpty => 'No script yet';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => 'No version declared';
+
+  @override
+  String get managedScriptSync => 'Sync from the source';
+
+  @override
+  String get managedScriptSyncDesc =>
+      'Downloads the script and merges every subscription again.';
+
+  @override
+  String get managedScriptEnable => 'Set a source';
+
+  @override
+  String get managedScriptRestore => 'Clear the script';
+
+  @override
+  String get managedScriptRestoreTip =>
+      'Merging then only dedupes nodes and joins groups; no hosted script runs.';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return 'Synced version $version';
+  }
+
+  @override
+  String get managedScriptOptions => 'Script switches';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return '$count switches';
+  }
+
+  @override
+  String get managedScriptRegenerate => 'Merge every subscription again';
+
+  @override
+  String get managedScriptRegenerateDesc =>
+      'Applies the script and switch changes to all merges.';
+
+  @override
+  String get mergeMoveUp => 'Move up';
+
+  @override
+  String get mergeMoveDown => 'Move down';
+
+  @override
+  String get mergeCollapseMembers => 'Hide subscriptions';
 }

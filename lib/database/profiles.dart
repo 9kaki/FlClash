@@ -49,8 +49,33 @@ class Profiles extends Table {
   TextColumn get overrides =>
       text().map(const ProfileOverridesConverter()).nullable()();
 
+  TextColumn get bundle =>
+      text().map(const ProfileBundleConverter()).nullable()();
+
+  TextColumn get disabledGroups => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
+}
+
+class ProfileBundleConverter extends TypeConverter<ProfileBundle?, String?> {
+  const ProfileBundleConverter();
+
+  @override
+  ProfileBundle? fromSql(String? fromDb) {
+    if (fromDb == null) return null;
+    return decodeOrRestoreDefault(
+      'profile bundle',
+      () => ProfileBundle.fromJson(json.decode(fromDb)),
+      () => null,
+    );
+  }
+
+  @override
+  String? toSql(ProfileBundle? value) {
+    if (value == null) return null;
+    return json.encode(value.toJson());
+  }
 }
 
 class ProfileOverridesConverter
@@ -187,7 +212,9 @@ extension RawProfilExt on RawProfile {
       scriptId: scriptId,
       exitTargets: exitTargets ?? const {},
       order: order,
+      disabledGroups: decodeDisabledGroups(disabledGroups),
       overrides: overrides ?? const ProfileOverrides(),
+      bundle: bundle,
     );
   }
 }
@@ -212,7 +239,33 @@ extension ProfilesCompanionExt on Profile {
       scriptId: Value(scriptId),
       exitTargets: Value(exitTargets),
       order: Value(order ?? this.order),
+      disabledGroups: Value(encodeDisabledGroups(disabledGroups)),
       overrides: Value(overrides),
+      bundle: Value(bundle),
     );
   }
+}
+
+/// A value this column cannot name costs the switches alone, not the profile.
+Set<String> decodeDisabledGroups(String? source) {
+  if (source == null || source.isEmpty) {
+    return const {};
+  }
+  final Object? decoded;
+  try {
+    decoded = json.decode(source);
+  } on FormatException {
+    return const {};
+  }
+  if (decoded is! List) {
+    return const {};
+  }
+  return {
+    for (final item in decoded)
+      if (item is String && item.isNotEmpty) item,
+  };
+}
+
+String? encodeDisabledGroups(Set<String> groups) {
+  return groups.isEmpty ? null : json.encode(groups.toList());
 }

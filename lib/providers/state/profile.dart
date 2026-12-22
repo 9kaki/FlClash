@@ -26,20 +26,29 @@ Profile? profile(Ref ref, int? profileId) {
 /// outbound, so the source recipe alone names them.
 @Riverpod(retry: _noRetry)
 Future<ProfilePreview?> sourcePreview(Ref ref, int profileId) async {
-  final (type, scriptId, trust, _) = ref.watch(
+  final (type, scriptId, trust, disabledGroups, _) = ref.watch(
     profileProvider(profileId).select(
-      (p) => (p?.type, p?.scriptId, p?.trustInbounds, p?.lastUpdateDate),
+      (p) => (
+        p?.type,
+        p?.scriptId,
+        p?.trustInbounds,
+        p?.disabledGroups ?? const <String>{},
+        p?.lastUpdateDate,
+      ),
     ),
   );
   if (type == null || type == ProfileType.custom) {
     return null;
   }
+  final Script? script;
   if (scriptId != null) {
-    await ref.watch(
+    script = await ref.watch(
       scriptsProvider.selectAsync(
         (scripts) => scripts.firstWhereOrNull((item) => item.id == scriptId),
       ),
     );
+  } else {
+    script = null;
   }
   return ref
       .read(coreHandlerProvider)
@@ -49,6 +58,8 @@ Future<ProfilePreview?> sourcePreview(Ref ref, int profileId) async {
           type: type,
           trustInbounds: trust ?? false,
           scriptId: scriptId,
+          customOptions: script?.customOptions ?? const {},
+          disabledGroups: scriptId == null ? disabledGroups : const {},
         ),
       );
 }
@@ -189,6 +200,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     addedRules: addedRules,
     script: script,
     overrides: overrides,
+    disabledGroups: profile?.disabledGroups ?? const {},
     exitTargets: profile?.exitTargets ?? const {},
   );
 }

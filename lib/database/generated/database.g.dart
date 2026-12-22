@@ -207,6 +207,26 @@ class $ProfilesTable extends Profiles
     requiredDuringInsert: false,
   ).withConverter<ProfileOverrides?>($ProfilesTable.$converteroverrides);
   @override
+  late final GeneratedColumnWithTypeConverter<ProfileBundle?, String> bundle =
+      GeneratedColumn<String>(
+        'bundle',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ProfileBundle?>($ProfilesTable.$converterbundle);
+  static const VerificationMeta _disabledGroupsMeta = const VerificationMeta(
+    'disabledGroups',
+  );
+  @override
+  late final GeneratedColumn<String> disabledGroups = GeneratedColumn<String>(
+    'disabled_groups',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     type,
@@ -227,6 +247,8 @@ class $ProfilesTable extends Profiles
     unfoldSet,
     order,
     overrides,
+    bundle,
+    disabledGroups,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -343,6 +365,15 @@ class $ProfilesTable extends Profiles
         order.isAcceptableOrUnknown(data['order']!, _orderMeta),
       );
     }
+    if (data.containsKey('disabled_groups')) {
+      context.handle(
+        _disabledGroupsMeta,
+        disabledGroups.isAcceptableOrUnknown(
+          data['disabled_groups']!,
+          _disabledGroupsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -440,6 +471,16 @@ class $ProfilesTable extends Profiles
           data['${effectivePrefix}overrides'],
         ),
       ),
+      bundle: $ProfilesTable.$converterbundle.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}bundle'],
+        ),
+      ),
+      disabledGroups: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}disabled_groups'],
+      ),
     );
   }
 
@@ -462,6 +503,8 @@ class $ProfilesTable extends Profiles
       const StringSetConverter();
   static TypeConverter<ProfileOverrides?, String?> $converteroverrides =
       const ProfileOverridesConverter();
+  static TypeConverter<ProfileBundle?, String?> $converterbundle =
+      const ProfileBundleConverter();
 }
 
 class RawProfile extends DataClass implements Insertable<RawProfile> {
@@ -488,6 +531,8 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
   final Set<String> unfoldSet;
   final int? order;
   final ProfileOverrides? overrides;
+  final ProfileBundle? bundle;
+  final String? disabledGroups;
   const RawProfile({
     required this.id,
     required this.type,
@@ -508,6 +553,8 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     required this.unfoldSet,
     this.order,
     this.overrides,
+    this.bundle,
+    this.disabledGroups,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -567,6 +614,14 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
         $ProfilesTable.$converteroverrides.toSql(overrides),
       );
     }
+    if (!nullToAbsent || bundle != null) {
+      map['bundle'] = Variable<String>(
+        $ProfilesTable.$converterbundle.toSql(bundle),
+      );
+    }
+    if (!nullToAbsent || disabledGroups != null) {
+      map['disabled_groups'] = Variable<String>(disabledGroups);
+    }
     return map;
   }
 
@@ -609,6 +664,12 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       overrides: overrides == null && nullToAbsent
           ? const Value.absent()
           : Value(overrides),
+      bundle: bundle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bundle),
+      disabledGroups: disabledGroups == null && nullToAbsent
+          ? const Value.absent()
+          : Value(disabledGroups),
     );
   }
 
@@ -647,6 +708,8 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       unfoldSet: serializer.fromJson<Set<String>>(json['unfoldSet']),
       order: serializer.fromJson<int?>(json['order']),
       overrides: serializer.fromJson<ProfileOverrides?>(json['overrides']),
+      bundle: serializer.fromJson<ProfileBundle?>(json['bundle']),
+      disabledGroups: serializer.fromJson<String?>(json['disabledGroups']),
     );
   }
   @override
@@ -678,6 +741,8 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       'unfoldSet': serializer.toJson<Set<String>>(unfoldSet),
       'order': serializer.toJson<int?>(order),
       'overrides': serializer.toJson<ProfileOverrides?>(overrides),
+      'bundle': serializer.toJson<ProfileBundle?>(bundle),
+      'disabledGroups': serializer.toJson<String?>(disabledGroups),
     };
   }
 
@@ -701,6 +766,8 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     Set<String>? unfoldSet,
     Value<int?> order = const Value.absent(),
     Value<ProfileOverrides?> overrides = const Value.absent(),
+    Value<ProfileBundle?> bundle = const Value.absent(),
+    Value<String?> disabledGroups = const Value.absent(),
   }) => RawProfile(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -728,6 +795,10 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     unfoldSet: unfoldSet ?? this.unfoldSet,
     order: order.present ? order.value : this.order,
     overrides: overrides.present ? overrides.value : this.overrides,
+    bundle: bundle.present ? bundle.value : this.bundle,
+    disabledGroups: disabledGroups.present
+        ? disabledGroups.value
+        : this.disabledGroups,
   );
   RawProfile copyWithCompanion(ProfilesCompanion data) {
     return RawProfile(
@@ -772,6 +843,10 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
       unfoldSet: data.unfoldSet.present ? data.unfoldSet.value : this.unfoldSet,
       order: data.order.present ? data.order.value : this.order,
       overrides: data.overrides.present ? data.overrides.value : this.overrides,
+      bundle: data.bundle.present ? data.bundle.value : this.bundle,
+      disabledGroups: data.disabledGroups.present
+          ? data.disabledGroups.value
+          : this.disabledGroups,
     );
   }
 
@@ -796,13 +871,15 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           ..write('selectedMap: $selectedMap, ')
           ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
-          ..write('overrides: $overrides')
+          ..write('overrides: $overrides, ')
+          ..write('bundle: $bundle, ')
+          ..write('disabledGroups: $disabledGroups')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     type,
     label,
@@ -822,7 +899,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
     unfoldSet,
     order,
     overrides,
-  );
+    bundle,
+    disabledGroups,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -845,7 +924,9 @@ class RawProfile extends DataClass implements Insertable<RawProfile> {
           other.selectedMap == this.selectedMap &&
           other.unfoldSet == this.unfoldSet &&
           other.order == this.order &&
-          other.overrides == this.overrides);
+          other.overrides == this.overrides &&
+          other.bundle == this.bundle &&
+          other.disabledGroups == this.disabledGroups);
 }
 
 class ProfilesCompanion extends UpdateCompanion<RawProfile> {
@@ -868,6 +949,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
   final Value<Set<String>> unfoldSet;
   final Value<int?> order;
   final Value<ProfileOverrides?> overrides;
+  final Value<ProfileBundle?> bundle;
+  final Value<String?> disabledGroups;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.type = const Value.absent(),
@@ -888,6 +971,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     this.unfoldSet = const Value.absent(),
     this.order = const Value.absent(),
     this.overrides = const Value.absent(),
+    this.bundle = const Value.absent(),
+    this.disabledGroups = const Value.absent(),
   });
   ProfilesCompanion.insert({
     this.id = const Value.absent(),
@@ -909,6 +994,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     required Set<String> unfoldSet,
     this.order = const Value.absent(),
     this.overrides = const Value.absent(),
+    this.bundle = const Value.absent(),
+    this.disabledGroups = const Value.absent(),
   }) : type = Value(type),
        label = Value(label),
        url = Value(url),
@@ -937,6 +1024,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Expression<String>? unfoldSet,
     Expression<int>? order,
     Expression<String>? overrides,
+    Expression<String>? bundle,
+    Expression<String>? disabledGroups,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -959,6 +1048,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       if (unfoldSet != null) 'unfold_set': unfoldSet,
       if (order != null) 'order': order,
       if (overrides != null) 'overrides': overrides,
+      if (bundle != null) 'bundle': bundle,
+      if (disabledGroups != null) 'disabled_groups': disabledGroups,
     });
   }
 
@@ -982,6 +1073,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
     Value<Set<String>>? unfoldSet,
     Value<int?>? order,
     Value<ProfileOverrides?>? overrides,
+    Value<ProfileBundle?>? bundle,
+    Value<String?>? disabledGroups,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
@@ -1004,6 +1097,8 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
       unfoldSet: unfoldSet ?? this.unfoldSet,
       order: order ?? this.order,
       overrides: overrides ?? this.overrides,
+      bundle: bundle ?? this.bundle,
+      disabledGroups: disabledGroups ?? this.disabledGroups,
     );
   }
 
@@ -1081,6 +1176,14 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
         $ProfilesTable.$converteroverrides.toSql(overrides.value),
       );
     }
+    if (bundle.present) {
+      map['bundle'] = Variable<String>(
+        $ProfilesTable.$converterbundle.toSql(bundle.value),
+      );
+    }
+    if (disabledGroups.present) {
+      map['disabled_groups'] = Variable<String>(disabledGroups.value);
+    }
     return map;
   }
 
@@ -1105,7 +1208,9 @@ class ProfilesCompanion extends UpdateCompanion<RawProfile> {
           ..write('selectedMap: $selectedMap, ')
           ..write('unfoldSet: $unfoldSet, ')
           ..write('order: $order, ')
-          ..write('overrides: $overrides')
+          ..write('overrides: $overrides, ')
+          ..write('bundle: $bundle, ')
+          ..write('disabledGroups: $disabledGroups')
           ..write(')'))
         .toString();
   }
@@ -1164,8 +1269,26 @@ class $ScriptsTable extends Scripts with TableInfo<$ScriptsTable, RawScript> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _customOptionsMeta = const VerificationMeta(
+    'customOptions',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, label, lastUpdateTime, url, order];
+  late final GeneratedColumn<String> customOptions = GeneratedColumn<String>(
+    'custom_options',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    label,
+    lastUpdateTime,
+    url,
+    order,
+    customOptions,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1212,6 +1335,15 @@ class $ScriptsTable extends Scripts with TableInfo<$ScriptsTable, RawScript> {
         order.isAcceptableOrUnknown(data['order']!, _orderMeta),
       );
     }
+    if (data.containsKey('custom_options')) {
+      context.handle(
+        _customOptionsMeta,
+        customOptions.isAcceptableOrUnknown(
+          data['custom_options']!,
+          _customOptionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1241,6 +1373,10 @@ class $ScriptsTable extends Scripts with TableInfo<$ScriptsTable, RawScript> {
         DriftSqlType.int,
         data['${effectivePrefix}order'],
       ),
+      customOptions: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_options'],
+      ),
     );
   }
 
@@ -1256,12 +1392,14 @@ class RawScript extends DataClass implements Insertable<RawScript> {
   final DateTime lastUpdateTime;
   final String? url;
   final int? order;
+  final String? customOptions;
   const RawScript({
     required this.id,
     required this.label,
     required this.lastUpdateTime,
     this.url,
     this.order,
+    this.customOptions,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1275,6 +1413,9 @@ class RawScript extends DataClass implements Insertable<RawScript> {
     if (!nullToAbsent || order != null) {
       map['order'] = Variable<int>(order);
     }
+    if (!nullToAbsent || customOptions != null) {
+      map['custom_options'] = Variable<String>(customOptions);
+    }
     return map;
   }
 
@@ -1287,6 +1428,9 @@ class RawScript extends DataClass implements Insertable<RawScript> {
       order: order == null && nullToAbsent
           ? const Value.absent()
           : Value(order),
+      customOptions: customOptions == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customOptions),
     );
   }
 
@@ -1301,6 +1445,7 @@ class RawScript extends DataClass implements Insertable<RawScript> {
       lastUpdateTime: serializer.fromJson<DateTime>(json['lastUpdateTime']),
       url: serializer.fromJson<String?>(json['url']),
       order: serializer.fromJson<int?>(json['order']),
+      customOptions: serializer.fromJson<String?>(json['customOptions']),
     );
   }
   @override
@@ -1312,6 +1457,7 @@ class RawScript extends DataClass implements Insertable<RawScript> {
       'lastUpdateTime': serializer.toJson<DateTime>(lastUpdateTime),
       'url': serializer.toJson<String?>(url),
       'order': serializer.toJson<int?>(order),
+      'customOptions': serializer.toJson<String?>(customOptions),
     };
   }
 
@@ -1321,12 +1467,16 @@ class RawScript extends DataClass implements Insertable<RawScript> {
     DateTime? lastUpdateTime,
     Value<String?> url = const Value.absent(),
     Value<int?> order = const Value.absent(),
+    Value<String?> customOptions = const Value.absent(),
   }) => RawScript(
     id: id ?? this.id,
     label: label ?? this.label,
     lastUpdateTime: lastUpdateTime ?? this.lastUpdateTime,
     url: url.present ? url.value : this.url,
     order: order.present ? order.value : this.order,
+    customOptions: customOptions.present
+        ? customOptions.value
+        : this.customOptions,
   );
   RawScript copyWithCompanion(ScriptsCompanion data) {
     return RawScript(
@@ -1337,6 +1487,9 @@ class RawScript extends DataClass implements Insertable<RawScript> {
           : this.lastUpdateTime,
       url: data.url.present ? data.url.value : this.url,
       order: data.order.present ? data.order.value : this.order,
+      customOptions: data.customOptions.present
+          ? data.customOptions.value
+          : this.customOptions,
     );
   }
 
@@ -1347,13 +1500,15 @@ class RawScript extends DataClass implements Insertable<RawScript> {
           ..write('label: $label, ')
           ..write('lastUpdateTime: $lastUpdateTime, ')
           ..write('url: $url, ')
-          ..write('order: $order')
+          ..write('order: $order, ')
+          ..write('customOptions: $customOptions')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, label, lastUpdateTime, url, order);
+  int get hashCode =>
+      Object.hash(id, label, lastUpdateTime, url, order, customOptions);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1362,7 +1517,8 @@ class RawScript extends DataClass implements Insertable<RawScript> {
           other.label == this.label &&
           other.lastUpdateTime == this.lastUpdateTime &&
           other.url == this.url &&
-          other.order == this.order);
+          other.order == this.order &&
+          other.customOptions == this.customOptions);
 }
 
 class ScriptsCompanion extends UpdateCompanion<RawScript> {
@@ -1371,12 +1527,14 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
   final Value<DateTime> lastUpdateTime;
   final Value<String?> url;
   final Value<int?> order;
+  final Value<String?> customOptions;
   const ScriptsCompanion({
     this.id = const Value.absent(),
     this.label = const Value.absent(),
     this.lastUpdateTime = const Value.absent(),
     this.url = const Value.absent(),
     this.order = const Value.absent(),
+    this.customOptions = const Value.absent(),
   });
   ScriptsCompanion.insert({
     this.id = const Value.absent(),
@@ -1384,6 +1542,7 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
     required DateTime lastUpdateTime,
     this.url = const Value.absent(),
     this.order = const Value.absent(),
+    this.customOptions = const Value.absent(),
   }) : label = Value(label),
        lastUpdateTime = Value(lastUpdateTime);
   static Insertable<RawScript> custom({
@@ -1392,6 +1551,7 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
     Expression<DateTime>? lastUpdateTime,
     Expression<String>? url,
     Expression<int>? order,
+    Expression<String>? customOptions,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1399,6 +1559,7 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
       if (lastUpdateTime != null) 'last_update_time': lastUpdateTime,
       if (url != null) 'url': url,
       if (order != null) 'order': order,
+      if (customOptions != null) 'custom_options': customOptions,
     });
   }
 
@@ -1408,6 +1569,7 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
     Value<DateTime>? lastUpdateTime,
     Value<String?>? url,
     Value<int?>? order,
+    Value<String?>? customOptions,
   }) {
     return ScriptsCompanion(
       id: id ?? this.id,
@@ -1415,6 +1577,7 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
       lastUpdateTime: lastUpdateTime ?? this.lastUpdateTime,
       url: url ?? this.url,
       order: order ?? this.order,
+      customOptions: customOptions ?? this.customOptions,
     );
   }
 
@@ -1436,6 +1599,9 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
     if (order.present) {
       map['order'] = Variable<int>(order.value);
     }
+    if (customOptions.present) {
+      map['custom_options'] = Variable<String>(customOptions.value);
+    }
     return map;
   }
 
@@ -1446,7 +1612,8 @@ class ScriptsCompanion extends UpdateCompanion<RawScript> {
           ..write('label: $label, ')
           ..write('lastUpdateTime: $lastUpdateTime, ')
           ..write('url: $url, ')
-          ..write('order: $order')
+          ..write('order: $order, ')
+          ..write('customOptions: $customOptions')
           ..write(')'))
         .toString();
   }
@@ -5645,6 +5812,8 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required Set<String> unfoldSet,
       Value<int?> order,
       Value<ProfileOverrides?> overrides,
+      Value<ProfileBundle?> bundle,
+      Value<String?> disabledGroups,
     });
 typedef $$ProfilesTableUpdateCompanionBuilder =
     ProfilesCompanion Function({
@@ -5667,6 +5836,8 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<Set<String>> unfoldSet,
       Value<int?> order,
       Value<ProfileOverrides?> overrides,
+      Value<ProfileBundle?> bundle,
+      Value<String?> disabledGroups,
     });
 
 final class $$ProfilesTableReferences
@@ -5863,6 +6034,17 @@ class $$ProfilesTableFilterComposer
   get overrides => $composableBuilder(
     column: $table.overrides,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ProfileBundle?, ProfileBundle, String>
+  get bundle => $composableBuilder(
+    column: $table.bundle,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get disabledGroups => $composableBuilder(
+    column: $table.disabledGroups,
+    builder: (column) => ColumnFilters(column),
   );
 
   Expression<bool> rulesRefs(
@@ -6069,6 +6251,16 @@ class $$ProfilesTableOrderingComposer
     column: $table.overrides,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get bundle => $composableBuilder(
+    column: $table.bundle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get disabledGroups => $composableBuilder(
+    column: $table.disabledGroups,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -6161,6 +6353,14 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<ProfileOverrides?, String> get overrides =>
       $composableBuilder(column: $table.overrides, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ProfileBundle?, String> get bundle =>
+      $composableBuilder(column: $table.bundle, builder: (column) => column);
+
+  GeneratedColumn<String> get disabledGroups => $composableBuilder(
+    column: $table.disabledGroups,
+    builder: (column) => column,
+  );
 
   Expression<T> rulesRefs<T extends Object>(
     Expression<T> Function($$RulesTableAnnotationComposer a) f,
@@ -6316,6 +6516,8 @@ class $$ProfilesTableTableManager
                 Value<Set<String>> unfoldSet = const Value.absent(),
                 Value<int?> order = const Value.absent(),
                 Value<ProfileOverrides?> overrides = const Value.absent(),
+                Value<ProfileBundle?> bundle = const Value.absent(),
+                Value<String?> disabledGroups = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 type: type,
@@ -6336,6 +6538,8 @@ class $$ProfilesTableTableManager
                 unfoldSet: unfoldSet,
                 order: order,
                 overrides: overrides,
+                bundle: bundle,
+                disabledGroups: disabledGroups,
               ),
           createCompanionCallback:
               ({
@@ -6359,6 +6563,8 @@ class $$ProfilesTableTableManager
                 required Set<String> unfoldSet,
                 Value<int?> order = const Value.absent(),
                 Value<ProfileOverrides?> overrides = const Value.absent(),
+                Value<ProfileBundle?> bundle = const Value.absent(),
+                Value<String?> disabledGroups = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 type: type,
@@ -6379,6 +6585,8 @@ class $$ProfilesTableTableManager
                 unfoldSet: unfoldSet,
                 order: order,
                 overrides: overrides,
+                bundle: bundle,
+                disabledGroups: disabledGroups,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -6520,6 +6728,7 @@ typedef $$ScriptsTableCreateCompanionBuilder =
       required DateTime lastUpdateTime,
       Value<String?> url,
       Value<int?> order,
+      Value<String?> customOptions,
     });
 typedef $$ScriptsTableUpdateCompanionBuilder =
     ScriptsCompanion Function({
@@ -6528,6 +6737,7 @@ typedef $$ScriptsTableUpdateCompanionBuilder =
       Value<DateTime> lastUpdateTime,
       Value<String?> url,
       Value<int?> order,
+      Value<String?> customOptions,
     });
 
 class $$ScriptsTableFilterComposer extends Composer<_$Database, $ScriptsTable> {
@@ -6560,6 +6770,11 @@ class $$ScriptsTableFilterComposer extends Composer<_$Database, $ScriptsTable> {
 
   ColumnFilters<int> get order => $composableBuilder(
     column: $table.order,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customOptions => $composableBuilder(
+    column: $table.customOptions,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6597,6 +6812,11 @@ class $$ScriptsTableOrderingComposer
     column: $table.order,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get customOptions => $composableBuilder(
+    column: $table.customOptions,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ScriptsTableAnnotationComposer
@@ -6624,6 +6844,11 @@ class $$ScriptsTableAnnotationComposer
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
+
+  GeneratedColumn<String> get customOptions => $composableBuilder(
+    column: $table.customOptions,
+    builder: (column) => column,
+  );
 }
 
 class $$ScriptsTableTableManager
@@ -6659,12 +6884,14 @@ class $$ScriptsTableTableManager
                 Value<DateTime> lastUpdateTime = const Value.absent(),
                 Value<String?> url = const Value.absent(),
                 Value<int?> order = const Value.absent(),
+                Value<String?> customOptions = const Value.absent(),
               }) => ScriptsCompanion(
                 id: id,
                 label: label,
                 lastUpdateTime: lastUpdateTime,
                 url: url,
                 order: order,
+                customOptions: customOptions,
               ),
           createCompanionCallback:
               ({
@@ -6673,12 +6900,14 @@ class $$ScriptsTableTableManager
                 required DateTime lastUpdateTime,
                 Value<String?> url = const Value.absent(),
                 Value<int?> order = const Value.absent(),
+                Value<String?> customOptions = const Value.absent(),
               }) => ScriptsCompanion.insert(
                 id: id,
                 label: label,
                 lastUpdateTime: lastUpdateTime,
                 url: url,
                 order: order,
+                customOptions: customOptions,
               ),
           withReferenceMapper: (p0) => p0
               .map(

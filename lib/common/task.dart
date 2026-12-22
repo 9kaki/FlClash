@@ -34,6 +34,10 @@ Future<String?> readTextFileTask(String path) {
   return compute(_readTextFile, path);
 }
 
+Future<Object?> decodeYamlTask(String content) {
+  return compute(loadPlainYaml, content);
+}
+
 String? _readTextFile(String path) {
   final file = File(path);
   if (!file.existsSync()) {

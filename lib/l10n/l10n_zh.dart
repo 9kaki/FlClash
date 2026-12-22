@@ -5125,4 +5125,201 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    return '最短剩余 $days 天';
+  }
+
+  @override
+  String get ruleOptions => '自定义规则开关';
+
+  @override
+  String get ruleOptionsGroups => '策略组';
+
+  @override
+  String get ruleOptionsOthers => '其他设置';
+
+  @override
+  String get ruleOptionsEmpty => '这个脚本没有可切换的开关';
+
+  @override
+  String get ruleOptionsEmptyDesc => '脚本需要声明 ruleOptionsEnable，其中的选项才能在这里显示。';
+
+  @override
+  String get ruleOptionsFailed => '无法读取脚本开关';
+
+  @override
+  String get ruleOptionsLockedGroup => '兜底规则指向它，不能关闭';
+
+  @override
+  String get ruleOptionsRejected => '脚本拒绝了这些开关，已还原';
+
+  @override
+  String get longTermSubscription => '长期订阅';
+
+  @override
+  String get subscriptionMerge => '订阅合并';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return '合并订阅$index';
+  }
+
+  @override
+  String get mergeMembers => '合并订阅';
+
+  @override
+  String get mergeMembersDesc => '节点按此顺序排列并合并，内容相同的节点只保留一份，按订阅顺序优先。';
+
+  @override
+  String get mergeAddMember => '添加订阅';
+
+  @override
+  String get mergeAddUrl => '从链接添加';
+
+  @override
+  String get mergeAddUrlDesc => '下载该订阅并加入这次合并。';
+
+  @override
+  String get mergeNoMembers => '还没有订阅加入合并';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return '一次最多合并 $count 个订阅';
+  }
+
+  @override
+  String get mergeNodePrefix => '节点标记';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return '标记为 $prefix';
+  }
+
+  @override
+  String get mergeNodePrefixNone => '不加标记';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return '未参与合并：$message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies 个节点 · $duplicates 个重复 · $members 个订阅';
+  }
+
+  @override
+  String get mergeRegenerate => '重新合并';
+
+  @override
+  String get mergeLastGenerated => '上次合并';
+
+  @override
+  String get mergeCollapse => '在列表中折叠';
+
+  @override
+  String get mergeCollapseDesc => '配置列表只显示合并订阅，展开卡片可看到其中的订阅。';
+
+  @override
+  String get mergeExpand => '显示订阅';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return '$count 个订阅';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count 个节点';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return '合并 $count 个配置 · $proxies 个节点';
+  }
+
+  @override
+  String get mergedBadge => '已合并';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return '该订阅已合并到「$label」，删除后会从该合并中移除。';
+  }
+
+  @override
+  String get managedMode => '托管模式';
+
+  @override
+  String get managedModeDesc => '合并订阅前统一处理每个订阅的节点与分流，让合并结果保持一致。';
+
+  @override
+  String get managedScript => '托管脚本';
+
+  @override
+  String get managedScriptSource => '脚本来源';
+
+  @override
+  String get managedScriptSourceInvalid => '请填写 http 或 https 链接';
+
+  @override
+  String get managedScriptUnset => '未设置';
+
+  @override
+  String get managedScriptLocal => '本地编辑';
+
+  @override
+  String get managedScriptEmpty => '还没有脚本';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => '未声明版本';
+
+  @override
+  String get managedScriptSync => '从来源同步';
+
+  @override
+  String get managedScriptSyncDesc => '下载脚本，并重新合并所有订阅。';
+
+  @override
+  String get managedScriptEnable => '设置来源';
+
+  @override
+  String get managedScriptRestore => '清除脚本';
+
+  @override
+  String get managedScriptRestoreTip => '清除后合并只做节点去重与策略组合并，不再运行托管脚本。';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return '已同步版本 $version';
+  }
+
+  @override
+  String get managedScriptOptions => '脚本开关';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return '$count 个开关';
+  }
+
+  @override
+  String get managedScriptRegenerate => '重新合并所有订阅';
+
+  @override
+  String get managedScriptRegenerateDesc => '把脚本与开关的改动应用到全部合并订阅。';
+
+  @override
+  String get mergeMoveUp => '上移';
+
+  @override
+  String get mergeMoveDown => '下移';
+
+  @override
+  String get mergeCollapseMembers => '收起订阅';
 }

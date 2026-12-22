@@ -585,7 +585,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip('Update'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileDetailSheet),
+        matching: find.byTooltip('Update'),
+      ),
+      findsOneWidget,
+    );
     for (final (title, value) in [
       ('Groups', '1'),
       ('Proxies', '7'),

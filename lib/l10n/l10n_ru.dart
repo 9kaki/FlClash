@@ -5422,4 +5422,211 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    return 'Осталось минимум дней: $days';
+  }
+
+  @override
+  String get ruleOptions => 'Переключатели правил';
+
+  @override
+  String get ruleOptionsGroups => 'Группы политик';
+
+  @override
+  String get ruleOptionsOthers => 'Другие параметры';
+
+  @override
+  String get ruleOptionsEmpty => 'Этот скрипт не объявляет переключателей';
+
+  @override
+  String get ruleOptionsEmptyDesc =>
+      'Скрипт объявляет переключатели в ruleOptionsEnable; менять здесь можно только их.';
+
+  @override
+  String get ruleOptionsFailed => 'Не удалось прочитать переключатели скрипта';
+
+  @override
+  String get ruleOptionsLockedGroup =>
+      'Последнее правило указывает сюда, поэтому группу нельзя отключить';
+
+  @override
+  String get ruleOptionsRejected =>
+      'Скрипт отклонил эти переключатели, они восстановлены';
+
+  @override
+  String get longTermSubscription => 'Бессрочно';
+
+  @override
+  String get subscriptionMerge => 'Слияние подписок';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return 'Объединённая подписка $index';
+  }
+
+  @override
+  String get mergeMembers => 'Объединённые подписки';
+
+  @override
+  String get mergeMembersDesc =>
+      'Узлы сливаются в этом порядке; одинаковые узлы сохраняются один раз, приоритет у первой подписки.';
+
+  @override
+  String get mergeAddMember => 'Добавить подписку';
+
+  @override
+  String get mergeAddUrl => 'Добавить по ссылке';
+
+  @override
+  String get mergeAddUrlDesc =>
+      'Загружает подписку и включает её в это слияние.';
+
+  @override
+  String get mergeNoMembers => 'Пока ни одна подписка не добавлена';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return 'В одно слияние входит до $count подписок';
+  }
+
+  @override
+  String get mergeNodePrefix => 'Метка узла';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return 'С меткой $prefix';
+  }
+
+  @override
+  String get mergeNodePrefixNone => 'Без метки';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return 'Не вошла в слияние: $message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies узлов · $duplicates дубликатов · подписок: $members';
+  }
+
+  @override
+  String get mergeRegenerate => 'Слить снова';
+
+  @override
+  String get mergeLastGenerated => 'Последнее слияние';
+
+  @override
+  String get mergeCollapse => 'Свернуть список';
+
+  @override
+  String get mergeCollapseDesc =>
+      'На странице профилей видно только слияние; откройте карточку, чтобы увидеть подписки.';
+
+  @override
+  String get mergeExpand => 'Показать подписки';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return 'Подписок: $count';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count узлов';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return 'Объединено конфигураций: $count · узлов: $proxies';
+  }
+
+  @override
+  String get mergedBadge => 'Объединён';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return 'Этот профиль входит в «$label». Удаление уберёт его из этого слияния.';
+  }
+
+  @override
+  String get managedMode => 'Управляемый режим';
+
+  @override
+  String get managedModeDesc =>
+      'Перед слиянием каждая подписка проходит через этот скрипт, поэтому узлы и маршрутизация обрабатываются одинаково.';
+
+  @override
+  String get managedScript => 'Управляемый скрипт';
+
+  @override
+  String get managedScriptSource => 'Источник скрипта';
+
+  @override
+  String get managedScriptSourceInvalid => 'Введите ссылку http или https';
+
+  @override
+  String get managedScriptUnset => 'Не задан';
+
+  @override
+  String get managedScriptLocal => 'Изменён здесь';
+
+  @override
+  String get managedScriptEmpty => 'Скрипта пока нет';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => 'Версия не указана';
+
+  @override
+  String get managedScriptSync => 'Синхронизировать из источника';
+
+  @override
+  String get managedScriptSyncDesc =>
+      'Загружает скрипт и заново сливает все подписки.';
+
+  @override
+  String get managedScriptEnable => 'Задать источник';
+
+  @override
+  String get managedScriptRestore => 'Очистить скрипт';
+
+  @override
+  String get managedScriptRestoreTip =>
+      'Тогда слияние только убирает дубликаты узлов и объединяет группы; управляемый скрипт не выполняется.';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return 'Синхронизирована версия $version';
+  }
+
+  @override
+  String get managedScriptOptions => 'Переключатели скрипта';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return 'Переключателей: $count';
+  }
+
+  @override
+  String get managedScriptRegenerate => 'Слить все подписки заново';
+
+  @override
+  String get managedScriptRegenerateDesc =>
+      'Применяет скрипт и изменения переключателей ко всем слияниям.';
+
+  @override
+  String get mergeMoveUp => 'Выше';
+
+  @override
+  String get mergeMoveDown => 'Ниже';
+
+  @override
+  String get mergeCollapseMembers => 'Скрыть подписки';
 }

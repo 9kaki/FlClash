@@ -91,7 +91,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'0bf42de95d8567abf5fbca62b74fdd41ae1f2cbc';
+String _$setupActionHash() => r'0a0892f8f5bc6fb13a86d6d0bec31c9cddb93c7f';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -507,7 +507,7 @@ final class ProxiesActionProvider
   }
 }
 
-String _$proxiesActionHash() => r'a0426c318fcc96c434d2171209724e741d517cce';
+String _$proxiesActionHash() => r'31360d5d57bfca8ae694a8f86a62f781248b4de7';
 
 abstract class _$ProxiesAction extends $Notifier<void> {
   void build();
@@ -559,9 +559,61 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'f2909754147a8e439b9bc96366aadfc7c6e10495';
+String _$profilesActionHash() => r'b855f0cb50d76e3117d84175f6fc7d984050a113';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(BundlesAction)
+final bundlesActionProvider = BundlesActionProvider._();
+
+final class BundlesActionProvider
+    extends $NotifierProvider<BundlesAction, void> {
+  BundlesActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'bundlesActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$bundlesActionHash();
+
+  @$internal
+  @override
+  BundlesAction create() => BundlesAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$bundlesActionHash() => r'c377c47257fce042e2b3ab3dcaad56ea0ab5f2c8';
+
+abstract class _$BundlesAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -611,7 +663,7 @@ final class ScriptsActionProvider
   }
 }
 
-String _$scriptsActionHash() => r'b8b26d947fc75e44733dffc4ce1000008fd0dbeb';
+String _$scriptsActionHash() => r'b4471265fabf8abec962503058042c279b1c232d';
 
 abstract class _$ScriptsAction extends $Notifier<void> {
   void build();

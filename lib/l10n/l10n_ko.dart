@@ -5260,4 +5260,203 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '생성되지 않음';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    return '최소 $days일 남음';
+  }
+
+  @override
+  String get ruleOptions => '사용자 지정 규칙 스위치';
+
+  @override
+  String get ruleOptionsGroups => '정책 그룹';
+
+  @override
+  String get ruleOptionsOthers => '기타 옵션';
+
+  @override
+  String get ruleOptionsEmpty => '이 스크립트에는 전환할 스위치가 없습니다';
+
+  @override
+  String get ruleOptionsEmptyDesc =>
+      '스위치는 ruleOptionsEnable에 선언해야 하며, 그 안의 항목만 여기에서 전환할 수 있습니다.';
+
+  @override
+  String get ruleOptionsFailed => '스크립트 스위치를 읽을 수 없습니다';
+
+  @override
+  String get ruleOptionsLockedGroup => '마지막 규칙이 이 그룹을 가리키므로 끌 수 없습니다';
+
+  @override
+  String get ruleOptionsRejected => '스크립트가 이 스위치를 거부하여 되돌렸습니다';
+
+  @override
+  String get longTermSubscription => '장기 구독';
+
+  @override
+  String get subscriptionMerge => '구독 병합';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return '병합 구독 $index';
+  }
+
+  @override
+  String get mergeMembers => '병합된 구독';
+
+  @override
+  String get mergeMembersDesc => '노드는 이 순서로 병합되며, 같은 노드는 하나만 남고 앞선 구독이 우선합니다.';
+
+  @override
+  String get mergeAddMember => '구독 추가';
+
+  @override
+  String get mergeAddUrl => '링크에서 추가';
+
+  @override
+  String get mergeAddUrlDesc => '구독을 내려받아 이 병합에 추가합니다.';
+
+  @override
+  String get mergeNoMembers => '아직 참여한 구독이 없습니다';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return '한 번에 최대 $count개까지 병합할 수 있습니다';
+  }
+
+  @override
+  String get mergeNodePrefix => '노드 태그';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return '$prefix 표시';
+  }
+
+  @override
+  String get mergeNodePrefixNone => '태그 없음';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return '병합에서 제외됨: $message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies개 노드 · $duplicates개 중복 · 구독 $members개';
+  }
+
+  @override
+  String get mergeRegenerate => '다시 병합';
+
+  @override
+  String get mergeLastGenerated => '마지막 병합';
+
+  @override
+  String get mergeCollapse => '목록에서 접기';
+
+  @override
+  String get mergeCollapseDesc => '프로필 목록에는 병합만 보이며, 카드를 열면 포함된 구독이 보입니다.';
+
+  @override
+  String get mergeExpand => '구독 표시';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return '구독 $count개';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count개 노드';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return '$count개 설정 병합 · $proxies개 노드';
+  }
+
+  @override
+  String get mergedBadge => '병합됨';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return '이 프로필은 \'$label\'에 병합되어 있습니다. 삭제하면 해당 병합에서 빠집니다.';
+  }
+
+  @override
+  String get managedMode => '호스팅 모드';
+
+  @override
+  String get managedModeDesc => '병합 전에 각 구독이 이 스크립트를 거치므로 노드와 라우팅 처리가 같아집니다.';
+
+  @override
+  String get managedScript => '호스팅 스크립트';
+
+  @override
+  String get managedScriptSource => '스크립트 소스';
+
+  @override
+  String get managedScriptSourceInvalid => 'http 또는 https 링크를 입력하세요';
+
+  @override
+  String get managedScriptUnset => '설정 안 됨';
+
+  @override
+  String get managedScriptLocal => '여기서 편집';
+
+  @override
+  String get managedScriptEmpty => '아직 스크립트가 없습니다';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return '버전 $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => '버전 없음';
+
+  @override
+  String get managedScriptSync => '소스에서 동기화';
+
+  @override
+  String get managedScriptSyncDesc => '스크립트를 내려받고 모든 구독을 다시 병합합니다.';
+
+  @override
+  String get managedScriptEnable => '소스 설정';
+
+  @override
+  String get managedScriptRestore => '스크립트 지우기';
+
+  @override
+  String get managedScriptRestoreTip =>
+      '지우면 병합은 노드 중복 제거와 그룹 결합만 하고 호스팅 스크립트를 실행하지 않습니다.';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return '버전 $version 동기화됨';
+  }
+
+  @override
+  String get managedScriptOptions => '스크립트 스위치';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return '스위치 $count개';
+  }
+
+  @override
+  String get managedScriptRegenerate => '모든 구독 다시 병합';
+
+  @override
+  String get managedScriptRegenerateDesc => '스크립트와 스위치 변경을 모든 병합에 적용합니다.';
+
+  @override
+  String get mergeMoveUp => '위로';
+
+  @override
+  String get mergeMoveDown => '아래로';
+
+  @override
+  String get mergeCollapseMembers => '구독 숨기기';
 }

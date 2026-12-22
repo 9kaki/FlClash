@@ -5173,4 +5173,204 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    return '最短残り $days 日';
+  }
+
+  @override
+  String get ruleOptions => 'カスタムルールスイッチ';
+
+  @override
+  String get ruleOptionsGroups => 'ポリシーグループ';
+
+  @override
+  String get ruleOptionsOthers => 'その他のオプション';
+
+  @override
+  String get ruleOptionsEmpty => 'このスクリプトには切り替えられるスイッチがありません';
+
+  @override
+  String get ruleOptionsEmptyDesc =>
+      'スイッチは ruleOptionsEnable で宣言する必要があり、そこにあるものだけを切り替えられます。';
+
+  @override
+  String get ruleOptionsFailed => 'スクリプトのスイッチを読み取れませんでした';
+
+  @override
+  String get ruleOptionsLockedGroup => '最終規則がここを指しているため、オフにできません';
+
+  @override
+  String get ruleOptionsRejected => 'スクリプトがこれらのスイッチを拒否したため、元に戻しました';
+
+  @override
+  String get longTermSubscription => '長期契約';
+
+  @override
+  String get subscriptionMerge => 'サブスクリプション統合';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return '統合サブスクリプション $index';
+  }
+
+  @override
+  String get mergeMembers => '統合サブスクリプション';
+
+  @override
+  String get mergeMembersDesc =>
+      'ノードはこの順序で統合され、同一のノードは 1 つだけ残り、先のサブスクリプションが優先されます。';
+
+  @override
+  String get mergeAddMember => 'サブスクリプションを追加';
+
+  @override
+  String get mergeAddUrl => 'リンクから追加';
+
+  @override
+  String get mergeAddUrlDesc => 'サブスクリプションをダウンロードしてこの統合に加えます。';
+
+  @override
+  String get mergeNoMembers => 'まだどのサブスクリプションも参加していません';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return '統合できるのは最大 $count 件です';
+  }
+
+  @override
+  String get mergeNodePrefix => 'ノードのタグ';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return '$prefix と表示';
+  }
+
+  @override
+  String get mergeNodePrefixNone => 'タグなし';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return '統合から除外：$message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies ノード · $duplicates 重複 · $members サブスクリプション';
+  }
+
+  @override
+  String get mergeRegenerate => '再統合';
+
+  @override
+  String get mergeLastGenerated => '前回の統合';
+
+  @override
+  String get mergeCollapse => '一覧で折りたたむ';
+
+  @override
+  String get mergeCollapseDesc => 'プロファイル一覧には統合だけを表示し、カードを開くと中のサブスクリプションが見えます。';
+
+  @override
+  String get mergeExpand => 'サブスクリプションを表示';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return '$count 件のサブスクリプション';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count ノード';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return '$count 件の設定を統合 · $proxies ノード';
+  }
+
+  @override
+  String get mergedBadge => '統合済み';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return 'このプロファイルは「$label」に統合されています。削除するとその統合から外れます。';
+  }
+
+  @override
+  String get managedMode => 'ホストモード';
+
+  @override
+  String get managedModeDesc => '統合の前に各サブスクリプションがこのスクリプトを通るので、ノードと分流の扱いが揃います。';
+
+  @override
+  String get managedScript => 'ホストスクリプト';
+
+  @override
+  String get managedScriptSource => 'スクリプトの取得元';
+
+  @override
+  String get managedScriptSourceInvalid => 'http または https のリンクを入力してください';
+
+  @override
+  String get managedScriptUnset => '未設定';
+
+  @override
+  String get managedScriptLocal => 'ここで編集';
+
+  @override
+  String get managedScriptEmpty => 'スクリプトはまだありません';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return 'バージョン $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => 'バージョン未宣言';
+
+  @override
+  String get managedScriptSync => '取得元から同期';
+
+  @override
+  String get managedScriptSyncDesc => 'スクリプトをダウンロードし、すべての統合をやり直します。';
+
+  @override
+  String get managedScriptEnable => '取得元を設定';
+
+  @override
+  String get managedScriptRestore => 'スクリプトを消去';
+
+  @override
+  String get managedScriptRestoreTip =>
+      '消去すると統合はノードの重複除去とグループの統合だけを行い、ホストスクリプトは実行しません。';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return 'バージョン $version を同期しました';
+  }
+
+  @override
+  String get managedScriptOptions => 'スクリプトのスイッチ';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return '$count 個のスイッチ';
+  }
+
+  @override
+  String get managedScriptRegenerate => 'すべての統合をやり直す';
+
+  @override
+  String get managedScriptRegenerateDesc => 'スクリプトとスイッチの変更をすべての統合に反映します。';
+
+  @override
+  String get mergeMoveUp => '上へ';
+
+  @override
+  String get mergeMoveDown => '下へ';
+
+  @override
+  String get mergeCollapseMembers => 'サブスクリプションを隠す';
 }

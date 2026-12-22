@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/javascript.dart';
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/file.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/common/path.dart';
@@ -9,6 +13,7 @@ import 'package:fl_clash/common/task.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' show basename, join;
 
 enum PatchOp { replace, merge, delete, fill, prepend, append }
 
@@ -138,19 +143,144 @@ Future<Recipe> sourceRecipeOf({
   required ProfileType type,
   required bool trustInbounds,
   required int? scriptId,
+  Map<String, bool> customOptions = const {},
+  Set<String> disabledGroups = const {},
 }) async {
-  final script = scriptId == null
+  final rawScript = scriptId == null
       ? null
       : await appPath.getScriptPath('$scriptId');
+  final script = await _scriptForRecipe(rawScript, customOptions);
   return Recipe(
     source: await appPath.getProfilePath('$profileId'),
     inbounds: type != ProfileType.url || trustInbounds,
     system: type != ProfileType.url,
-    script: script == null || await readTextFileTask(script) == ''
-        ? null
-        : script,
+    script: script,
     providers: await appPath.getProfileProvidersPath(profileId),
+    patch: disabledGroups.isEmpty || scriptId != null
+        ? const []
+        : await _disabledGroupPatches(
+            await appPath.getProfilePath('$profileId'),
+            disabledGroups,
+          ),
   );
+}
+
+/// The script with the reader's switches appended, kept beside the profile
+/// for the Core to read; empty or missing scripts stay as they were.
+Future<String?> _scriptForRecipe(
+  String? path,
+  Map<String, bool> options,
+) async {
+  if (path == null) {
+    return null;
+  }
+  final content = await readTextFileTask(path);
+  if (content == null) {
+    return path;
+  }
+  if (content.isEmpty) {
+    return null;
+  }
+  if (options.isEmpty) {
+    return path;
+  }
+  final key = json.encode(options).toMd5();
+  final target = join(
+    await appPath.homeDirPath,
+    coreTempDirectoryName,
+    'script-${basename(path) == '' ? 'x' : basename(path)}-$key.js',
+  );
+  await File(
+    target,
+  ).writeAsStringAtomically(scriptWithRuleOptions(content, options));
+  return target;
+}
+
+/// A switched-off group takes its rules and the members that name it with it.
+Future<List<PatchEntry>> _disabledGroupPatches(
+  String path,
+  Set<String> disabled,
+) async {
+  final source = await readTextFileTask(path);
+  if (source == null) {
+    return const [];
+  }
+  final Object? decoded;
+  try {
+    decoded = await decodeYamlTask(source);
+  } catch (_) {
+    return const [];
+  }
+  if (decoded is! Map) {
+    return const [];
+  }
+  final root = Map<String, Object?>.from(decoded);
+  final rawGroups = root['proxy-groups'];
+  if (rawGroups is! List) {
+    return const [];
+  }
+  final names = {
+    for (final group in rawGroups)
+      if (group is Map && group['name'] is String) group['name'] as String,
+  };
+  final removed = disabled.where(names.contains).toSet();
+  if (removed.isEmpty) {
+    return const [];
+  }
+  final entries = <PatchEntry>[];
+  final kept = <Object?>[];
+  for (final group in rawGroups) {
+    if (group is! Map) {
+      kept.add(group);
+      continue;
+    }
+    if (removed.contains(group['name'])) {
+      continue;
+    }
+    final members = group['proxies'];
+    if (members is List && members.any(removed.contains)) {
+      final copied = Map<String, Object?>.from(group);
+      copied['proxies'] = [
+        for (final member in members)
+          if (!removed.contains(member)) member,
+      ];
+      kept.add(copied);
+      continue;
+    }
+    kept.add(group);
+  }
+  entries.add(PatchEntry.replace(const ['proxy-groups'], kept));
+  final proxies = root['proxies'];
+  if (proxies is List) {
+    var changed = false;
+    final filtered = <Object?>[];
+    for (final proxy in proxies) {
+      if (proxy is Map && removed.contains(proxy['dialer-proxy'])) {
+        final copied = Map<String, Object?>.from(proxy)..remove('dialer-proxy');
+        filtered.add(copied);
+        changed = true;
+      } else {
+        filtered.add(proxy);
+      }
+    }
+    if (changed) {
+      entries.add(PatchEntry.replace(const ['proxies'], filtered));
+    }
+  }
+  final rawRules = root['rules'] ?? root['rule'];
+  if (rawRules is List) {
+    final indexes = <int>[];
+    for (var index = 0; index < rawRules.length; index++) {
+      final rule = rawRules[index];
+      if (rule is String && removed.contains(Rule.parse(rule).ruleTarget)) {
+        indexes.add(index);
+      }
+    }
+    for (final index in indexes.reversed) {
+      entries.add(PatchEntry.delete(['rules', '$index']));
+    }
+  }
+  return entries;
 }
 
 typedef TransparentPorts = ({bool redir, bool tproxy});
@@ -221,6 +351,7 @@ final class PatchInputs {
     this.exitTargets = const {},
     this.mitmModules = const [],
     this.tailscale = defaultTailscale,
+    this.disabledGroups = const {},
   });
 
   final PatchClashConfig patchConfig;
@@ -236,6 +367,7 @@ final class PatchInputs {
   final Map<String, String> exitTargets;
   final List<MitmModuleSource> mitmModules;
   final Tailscale tailscale;
+  final Set<String> disabledGroups;
 }
 
 List<PatchEntry> recipePatchOf(PatchInputs data) {
@@ -487,11 +619,16 @@ Object _ruleItem(Rule rule, Map<String, String> targets) {
 Iterable<PatchEntry> _ruleEntries(PatchInputs data) {
   final rules = [
     for (final rule in data.addedRules)
-      if (data.tailscale.enable ||
-          (rule.customExit
-                  ? data.exitTargets[rule.ruleTarget]
-                  : rule.ruleTarget) !=
-              tailscaleOutbound)
+      if ((data.tailscale.enable ||
+              (rule.customExit
+                      ? data.exitTargets[rule.ruleTarget]
+                      : rule.ruleTarget) !=
+                  tailscaleOutbound) &&
+          !data.disabledGroups.contains(
+            rule.customExit
+                ? (data.exitTargets[rule.ruleTarget] ?? rule.ruleTarget)
+                : rule.ruleTarget,
+          ))
         _ruleItem(rule, data.exitTargets),
   ];
   return [

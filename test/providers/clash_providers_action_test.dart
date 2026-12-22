@@ -212,7 +212,7 @@ void main() {
     await testDatabase.clashProvidersDao.putAll([rules.toCompanion()]);
     await pumpEventQueue();
 
-    action().delProvider(rules);
+    await action().delProvider(rules);
     await pumpEventQueue();
 
     expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
@@ -480,7 +480,7 @@ void main() {
           .read(resourcesActionProvider.notifier)
           .autoUpdate();
       await inspecting.future;
-      action().delProvider(remote);
+      await action().delProvider(remote);
       await pumpEventQueue();
       expect(await testDatabase.clashProvidersDao.query().get(), [first]);
       inspectGate!.complete();
@@ -498,7 +498,7 @@ void main() {
       test('stays deleted when $method receives its snapshot', () async {
         await testDatabase.clashProvidersDao.putAll([remote.toCompanion()]);
         await pumpEventQueue();
-        action().delProvider(remote);
+        await action().delProvider(remote);
         await pumpEventQueue();
         expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
 
@@ -669,7 +669,7 @@ rules:
     }
 
     test('stays deleted, its cache too', () async {
-      action().delProvider(saved);
+      await action().delProvider(saved);
       await pumpEventQueue();
 
       await download();

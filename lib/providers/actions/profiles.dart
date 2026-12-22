@@ -43,6 +43,7 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> deleteProfile(int id) async {
     await ref.read(profilesProvider.notifier).del(id);
     await clearEffect(id);
+    ref.read(bundlesActionProvider.notifier).detachMember(id);
     final currentProfileId = ref.read(currentProfileIdProvider);
     if (currentProfileId == id) {
       ref.read(currentProfileIdProvider.notifier).value = ref
@@ -131,10 +132,28 @@ class ProfilesAction extends _$ProfilesAction {
     final loading = loadingProvider(LoadingTag.profilesRefresh);
     ref.read(loading.notifier).start();
     final failures = <UpdatingMessage>[];
+    final profiles = ref.read(profilesProvider);
+    final memberIds = {
+      for (final profile in profiles)
+        ...?profile.bundle?.members.map((member) => member.id),
+    };
+    final bundlesAction = ref.read(bundlesActionProvider.notifier);
     try {
       await Future.wait([
-        for (final profile in ref.read(profilesProvider))
-          if (profile.type == ProfileType.url)
+        for (final profile in profiles)
+          if (profile.isBundle)
+            bundlesAction.generateBundle(profile.id, refresh: true).catchError((
+              Object e,
+            ) {
+              failures.add(
+                UpdatingMessage(
+                  label: profile.realLabel,
+                  message: userFacingErrorMessage(e, currentAppLocalizations),
+                ),
+              );
+            })
+          else if (profile.type == ProfileType.url &&
+              !memberIds.contains(profile.id))
             updateProfile(profile).catchError((Object e) {
               failures.add(
                 UpdatingMessage(
@@ -199,6 +218,7 @@ class ProfilesAction extends _$ProfilesAction {
         lastUpdateDate: updated.lastUpdateDate,
       );
       ref.read(profilesProvider.notifier).put(saved);
+      ref.read(bundlesActionProvider.notifier).generateBundlesOf(saved.id);
       return saved;
     } finally {
       keys.stop(profile.updatingKey, operation);

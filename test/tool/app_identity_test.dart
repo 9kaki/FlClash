@@ -110,7 +110,7 @@ void main() {
     );
     expect(
       _read('android/app/build.gradle.kts'),
-      contains('applicationId = "$packageName"'),
+      contains('applicationId = "com.follow.myclash"'),
     );
   });
 }

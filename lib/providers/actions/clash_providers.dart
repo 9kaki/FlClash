@@ -24,7 +24,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     if (before != null &&
         (latest == null || latest.fileName != before.fileName)) {
       if (latest?.fileName != read.fileName) {
-        unawaited(_clearCache(read));
+        await _clearCache(read);
       }
       return latest ?? read;
     }
@@ -39,7 +39,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     };
     ref.read(clashProvidersProvider.notifier).put(next);
     if (previous != null && previous.fileName != next.fileName) {
-      unawaited(_clearCache(previous));
+      await _clearCache(previous);
     }
     final reread = content != null || download;
     if (reread &&
@@ -147,9 +147,9 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     }
   }
 
-  void delProvider(ClashProvider provider) {
+  Future<void> delProvider(ClashProvider provider) async {
     ref.read(clashProvidersProvider.notifier).del(provider.id);
-    unawaited(_clearCache(provider));
+    await _clearCache(provider);
   }
 
   Future<List<Profile>> profilesUsing(ClashProvider provider) {

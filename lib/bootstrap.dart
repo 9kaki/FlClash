@@ -6,6 +6,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
+import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/migration.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -127,6 +128,12 @@ class Bootstrap {
       ],
     );
     globalState.container = container;
+    scriptEvaluator = ({required String script, required String config}) =>
+        evaluateScriptJsonWithCore(
+          container.read(coreHandlerProvider),
+          script: script,
+          config: config,
+        );
     container
         .read(dynamicColorProvider.notifier)
         .seed(
@@ -190,6 +197,9 @@ class Bootstrap {
       // The screens hold their loading state until this, failed start or not.
       _container.read(initProvider.notifier).value = true;
     }
+    unawaited(
+      _container.read(bundlesActionProvider.notifier).generateMissing(),
+    );
     if (!_bootDecision.isDegraded) {
       unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     }

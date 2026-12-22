@@ -53,18 +53,27 @@ class SetupProfileBuilder {
   }) async {
     final profileId = setupState.profileId;
     final type = setupState.profileType;
+    final scriptId =
+        setupState.script?.id ??
+        (profileId == null
+            ? null
+            : _ref.read(profileProvider(profileId))?.scriptId);
+    final disabledGroups = type != ProfileType.custom && scriptId == null
+        ? setupState.disabledGroups
+        : const <String>{};
     final source = profileId != null && type != ProfileType.custom
         ? await sourceRecipeOf(
             profileId: profileId,
             type: type,
             trustInbounds: setupState.trustInbounds,
-            scriptId:
-                setupState.script?.id ??
-                _ref.read(profileProvider(profileId))?.scriptId,
+            scriptId: scriptId,
+            customOptions: setupState.script?.customOptions ?? const {},
+            disabledGroups: disabledGroups,
           )
         : Recipe(source: await _writeSource(setupState));
-    return source.withPatch(
-      recipePatchOf(
+    return source.withPatch([
+      ...source.patch,
+      ...recipePatchOf(
         PatchInputs(
           patchConfig: inputs.patchConfig,
           overrides: setupState.overrides,
@@ -75,13 +84,13 @@ class SetupProfileBuilder {
           authentication: inputs.authentication.credentials,
           exitTargets: setupState.exitTargets,
           mitmModules: setupState.mitmModules,
+          disabledGroups: disabledGroups,
           tailscale: await inputs.tailscale.withDefaultHostname(
             () => _ref.read(tailnetDefaultHostnameProvider.future),
           ),
         ),
       ),
-      hostEffects: !_ref.read(isDeveloperBuildProvider),
-    );
+    ], hostEffects: !_ref.read(isDeveloperBuildProvider));
   }
 
   /// A custom profile's proxies, groups and rules, or nothing without a

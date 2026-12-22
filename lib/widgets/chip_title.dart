@@ -6,20 +6,49 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 
 class ExpireChip extends StatelessWidget {
-  final DateTime expire;
+  /// Null stands for a provider that never expires.
+  final DateTime? expire;
 
-  const ExpireChip({super.key, required this.expire});
+  /// The wording for a subscription that has no expiry to show.
+  final String? label;
+
+  final TextStyle? style;
+
+  const ExpireChip({super.key, this.expire, this.label, this.style});
 
   static const _padding = EdgeInsets.symmetric(horizontal: 8, vertical: 2);
 
-  static double widthOf(BuildContext context, DateTime expire) =>
-      chipLabelWidth(context, expire.show) + _padding.horizontal;
+  static String _labelOf(
+    BuildContext context,
+    DateTime? expire,
+    String? label,
+  ) => expire?.show ?? label ?? context.appLocalizations.infiniteTime;
+
+  static TextStyle _styleOf(BuildContext context, TextStyle? style) =>
+      style ?? AppTextStyle.caption1.of(context, emphasized: true);
+
+  static double widthOf(
+    BuildContext context,
+    DateTime? expire, [
+    String? label,
+    TextStyle? style,
+  ]) =>
+      MeasureScope.of(context)
+          .computeTextSize(
+            Text(
+              _labelOf(context, expire, label),
+              style: _styleOf(context, style),
+            ),
+          )
+          .width +
+      _padding.horizontal;
 
   @override
   Widget build(BuildContext context) {
     PageActivityScope.isActiveOf(context);
     final colorScheme = context.colorScheme;
-    final color = expire.isBefore(clock.now())
+    final expire = this.expire;
+    final color = expire != null && expire.isBefore(clock.now())
         ? colorScheme.error
         : colorScheme.primary;
     return Tooltip(
@@ -32,11 +61,9 @@ class ExpireChip extends StatelessWidget {
         child: Padding(
           padding: _padding,
           child: Text(
-            expire.show,
+            _labelOf(context, expire, label),
             maxLines: 1,
-            style: AppTextStyle.caption1
-                .of(context, emphasized: true)
-                .copyWith(color: color),
+            style: _styleOf(context, style).copyWith(color: color),
           ),
         ),
       ),
@@ -50,19 +77,35 @@ class ChipTitle extends StatelessWidget {
   final String title;
   final String? chip;
   final DateTime? expire;
+
+  /// Shows the expiry chip as "long term" for a provider without one, so a
+  /// resource that never expires still reads like one that does.
+  final bool permanent;
+
   final TextStyle? style;
+
+  /// The style of the expiry chip alone, for a row that needs it smaller.
+  final TextStyle? expireStyle;
 
   const ChipTitle({
     super.key,
     required this.title,
     this.chip,
     this.expire,
+    this.permanent = false,
     this.style,
+    this.expireStyle,
   });
 
   static const _gap = 8.0;
 
-  bool _fitsExpire(BuildContext context, double maxWidth, DateTime expire) {
+  bool get _showsExpiry => expire != null || permanent;
+
+  String? _longTermLabel(BuildContext context) => permanent && expire == null
+      ? context.appLocalizations.longTermSubscription
+      : null;
+
+  bool _fitsExpire(BuildContext context, double maxWidth, DateTime? expire) {
     final chip = this.chip;
     final titleWidth = MeasureScope.of(context)
         .computeTextSize(
@@ -71,7 +114,12 @@ class ChipTitle extends StatelessWidget {
         .width;
     final chipsWidth =
         (chip == null ? 0 : TonalChip.widthOf(context, chip) + _gap) +
-        ExpireChip.widthOf(context, expire) +
+        ExpireChip.widthOf(
+          context,
+          expire,
+          _longTermLabel(context),
+          expireStyle,
+        ) +
         _gap;
     return maxWidth - chipsWidth >= min(titleWidth, maxWidth / 2);
   }
@@ -92,7 +140,7 @@ class ChipTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       textWidthBasis: TextWidthBasis.longestLine,
     );
-    if (chip == null && expire == null) {
+    if (chip == null && !_showsExpiry) {
       return text;
     }
     final colorScheme = context.colorScheme;
@@ -106,10 +154,15 @@ class ChipTitle extends StatelessWidget {
             color: context.raisedSurfaceLevel.colorOf(colorScheme),
             foregroundColor: colorScheme.onSurfaceVariant,
           ),
-        if (showExpire && expire != null) ExpireChip(expire: expire),
+        if (showExpire)
+          ExpireChip(
+            expire: expire,
+            label: _longTermLabel(context),
+            style: expireStyle,
+          ),
       ],
     );
-    if (expire == null) {
+    if (!_showsExpiry) {
       return row(showExpire: false);
     }
     return LayoutBuilder(

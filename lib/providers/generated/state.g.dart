@@ -3545,16 +3545,14 @@ final class ProfileFamily extends $Family
   String toString() => r'profileProvider';
 }
 
-/// What a subscription or file profile's own source and script make, read
-/// by the Core: the app's patch comes after and adds no outbound. Null for a
-/// custom profile, whose groups are the app's own.
+/// Null for a custom profile, whose groups are the app's own; the patch adds no
+/// outbound, so the source recipe alone names them.
 
 @ProviderFor(sourcePreview)
 final sourcePreviewProvider = SourcePreviewFamily._();
 
-/// What a subscription or file profile's own source and script make, read
-/// by the Core: the app's patch comes after and adds no outbound. Null for a
-/// custom profile, whose groups are the app's own.
+/// Null for a custom profile, whose groups are the app's own; the patch adds no
+/// outbound, so the source recipe alone names them.
 
 final class SourcePreviewProvider
     extends
@@ -3564,9 +3562,8 @@ final class SourcePreviewProvider
           FutureOr<ProfilePreview?>
         >
     with $FutureModifier<ProfilePreview?>, $FutureProvider<ProfilePreview?> {
-  /// What a subscription or file profile's own source and script make, read
-  /// by the Core: the app's patch comes after and adds no outbound. Null for a
-  /// custom profile, whose groups are the app's own.
+  /// Null for a custom profile, whose groups are the app's own; the patch adds no
+  /// outbound, so the source recipe alone names them.
   SourcePreviewProvider._({
     required SourcePreviewFamily super.from,
     required int super.argument,
@@ -3611,11 +3608,10 @@ final class SourcePreviewProvider
   }
 }
 
-String _$sourcePreviewHash() => r'870071396b88e424e5015ec06b30a78daa77aa4f';
+String _$sourcePreviewHash() => r'4e9de8c22c952ab34b677ec9b907a2aaacaa8641';
 
-/// What a subscription or file profile's own source and script make, read
-/// by the Core: the app's patch comes after and adds no outbound. Null for a
-/// custom profile, whose groups are the app's own.
+/// Null for a custom profile, whose groups are the app's own; the patch adds no
+/// outbound, so the source recipe alone names them.
 
 final class SourcePreviewFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<ProfilePreview?>, int> {
@@ -3628,9 +3624,8 @@ final class SourcePreviewFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// What a subscription or file profile's own source and script make, read
-  /// by the Core: the app's patch comes after and adds no outbound. Null for a
-  /// custom profile, whose groups are the app's own.
+  /// Null for a custom profile, whose groups are the app's own; the patch adds no
+  /// outbound, so the source recipe alone names them.
 
   SourcePreviewProvider call(int profileId) =>
       SourcePreviewProvider._(argument: profileId, from: this);
@@ -4009,7 +4004,7 @@ final class SetupStateProvider
   }
 }
 
-String _$setupStateHash() => r'4f887ff9c932c2e94cc612ba0c47d1187c8df6a2';
+String _$setupStateHash() => r'5a6ab760009d2bc312a89d705f0a978c14f57ff9';
 
 final class SetupStateFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupState>, int?> {
@@ -4079,3 +4074,131 @@ final class ProfileProvidersProvider
 }
 
 String _$profileProvidersHash() => r'689856f32a4b40e6a26b1eedd16db418d140371a';
+
+/// The hosted script's switches, read once: every entry shows what this holds.
+
+@ProviderFor(managedOptions)
+final managedOptionsProvider = ManagedOptionsProvider._();
+
+/// The hosted script's switches, read once: every entry shows what this holds.
+
+final class ManagedOptionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ManagedOptions>,
+          ManagedOptions,
+          FutureOr<ManagedOptions>
+        >
+    with $FutureModifier<ManagedOptions>, $FutureProvider<ManagedOptions> {
+  /// The hosted script's switches, read once: every entry shows what this holds.
+  ManagedOptionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'managedOptionsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$managedOptionsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<ManagedOptions> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ManagedOptions> create(Ref ref) {
+    return managedOptions(ref);
+  }
+}
+
+String _$managedOptionsHash() => r'c9459c1d92891e207b05b1bed842a63b5aa770b9';
+
+/// A config's own switches; null names the hosted script's defaults.
+
+@ProviderFor(ruleSwitches)
+final ruleSwitchesProvider = RuleSwitchesFamily._();
+
+/// A config's own switches; null names the hosted script's defaults.
+
+final class RuleSwitchesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<RuleSwitchSet?>,
+          RuleSwitchSet?,
+          FutureOr<RuleSwitchSet?>
+        >
+    with $FutureModifier<RuleSwitchSet?>, $FutureProvider<RuleSwitchSet?> {
+  /// A config's own switches; null names the hosted script's defaults.
+  RuleSwitchesProvider._({
+    required RuleSwitchesFamily super.from,
+    required int? super.argument,
+  }) : super(
+         retry: null,
+         name: r'ruleSwitchesProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$ruleSwitchesHash();
+
+  @override
+  String toString() {
+    return r'ruleSwitchesProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<RuleSwitchSet?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<RuleSwitchSet?> create(Ref ref) {
+    final argument = this.argument as int?;
+    return ruleSwitches(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is RuleSwitchesProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$ruleSwitchesHash() => r'a4ab2d6c5a688114e451c9d2fe32c60b83df4444';
+
+/// A config's own switches; null names the hosted script's defaults.
+
+final class RuleSwitchesFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<RuleSwitchSet?>, int?> {
+  RuleSwitchesFamily._()
+    : super(
+        retry: null,
+        name: r'ruleSwitchesProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// A config's own switches; null names the hosted script's defaults.
+
+  RuleSwitchesProvider call(int? profileId) =>
+      RuleSwitchesProvider._(argument: profileId, from: this);
+
+  @override
+  String toString() => r'ruleSwitchesProvider';
+}

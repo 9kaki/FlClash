@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
@@ -20,8 +21,7 @@ import 'package:prism_ui/prism_ui.dart';
 
 typedef _Usage = ({int used, int total, double share});
 
-_Usage? _usageOf(Profile? profile) {
-  final info = profile?.subscriptionInfo;
+_Usage? _usageOf(SubscriptionInfo? info) {
   if (info == null || info.total <= 0) {
     return null;
   }
@@ -33,8 +33,8 @@ _Usage? _usageOf(Profile? profile) {
   );
 }
 
-DateTime? _expiryOf(Profile? profile) {
-  final expire = profile?.subscriptionInfo?.expire ?? 0;
+DateTime? _expiryOf(SubscriptionInfo? info) {
+  final expire = info?.expire ?? 0;
   return expire > 0 ? DateTime.fromMillisecondsSinceEpoch(expire * 1000) : null;
 }
 
@@ -68,32 +68,31 @@ class ProfilesCard extends ConsumerWidget {
 
   static const _soonDays = 7;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final density = DashboardDensityScope.of(context);
-    final mobile = !density.isDesktop;
-    final compact = density.isCompact;
+  String? _endText(
+    BuildContext context,
+    Profile? profile,
+    DateTime? expiry,
+    bool fromProviders,
+  ) {
     final appLocalizations = context.appLocalizations;
-    final profile = ref.watch(currentProfileProvider);
-    final switchable = ref.watch(
-      profilesProvider.select((profiles) => profiles.length > 1),
-    );
-    final usage = _usageOf(profile);
-    final expiry = _expiryOf(profile);
-    final updatedAt = profile?.lastUpdateDate;
-    final label = DashboardText.label(context);
-    final figure = mobile
-        ? AppTextStyle.title3
-        : (compact ? AppTextStyle.callout : AppTextStyle.headline);
-    final name = mobile || !compact
-        ? AppTextStyle.headline
-        : AppTextStyle.callout;
-    final endText = switch ((profile, expiry)) {
-      (_, final expiry?) => appLocalizations.profileDaysLeft(_daysLeft(expiry)),
-      (final profile?, null) => _sourceOf(context, profile.type),
+    return switch ((profile, expiry, fromProviders)) {
+      // A merge ends with the first of its subscriptions to run out.
+      (final profile?, final expiry?, _) =>
+        fromProviders || profile.isBundle
+            ? appLocalizations.profileShortestDaysLeft(_daysLeft(expiry))
+            : appLocalizations.profileDaysLeft(_daysLeft(expiry)),
+      (_, null, true) => appLocalizations.longTermSubscription,
+      (final profile?, null, false)
+          when (profile.subscriptionInfo?.total ?? 0) > 0 =>
+        appLocalizations.longTermSubscription,
+      (final profile?, null, false) => _sourceOf(context, profile.type),
       _ => null,
     };
-    final Widget? end = switch ((endText, expiry)) {
+  }
+
+  Widget? _endWidget(BuildContext context, String? text, DateTime? expiry) {
+    final label = DashboardText.label(context);
+    return switch ((text, expiry)) {
       (final text?, final expiry?) => Tooltip(
         message: _expiryText(context, expiry),
         child: Text(
@@ -104,13 +103,24 @@ class ProfilesCard extends ConsumerWidget {
               : label,
         ),
       ),
-      (final text?, null) => Text(text, maxLines: 1, style: label),
+      (final text?, null) => Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: label,
+      ),
       _ => null,
     };
-    final sync = profile != null && profile.type == ProfileType.url
-        ? _SyncButton(profile: profile)
-        : null;
-    final nameRow = Row(
+  }
+
+  Widget _nameRow(
+    BuildContext context,
+    Profile? profile,
+    bool switchable,
+    AppTextStyle name,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return Row(
       children: [
         Flexible(
           child: EmojiText(
@@ -131,6 +141,44 @@ class ProfilesCard extends ConsumerWidget {
           ),
       ],
     );
+  }
+
+  Widget? _syncOf(Profile? profile, List<ExternalProvider> providers) {
+    return switch (profile) {
+      Profile(isBundle: true) => _BundleSyncButton(profile: profile),
+      Profile(type: ProfileType.url) => _SyncButton(profile: profile),
+      Profile(type: ProfileType.file) => _providersSyncButton(providers),
+      _ => null,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final density = DashboardDensityScope.of(context);
+    final mobile = !density.isDesktop;
+    final compact = density.isCompact;
+    final appLocalizations = context.appLocalizations;
+    final profile = ref.watch(currentProfileProvider);
+    final providers = ref.watch(providersProvider);
+    final switchable = ref.watch(
+      profilesProvider.select((profiles) => profiles.length > 1),
+    );
+    final quota = profileQuotaOf(profile, providers);
+    final usage = _usageOf(quota?.info);
+    final expiry = _expiryOf(quota?.info);
+    final updatedAt = profile?.lastUpdateDate;
+    final label = DashboardText.label(context);
+    final figure = mobile
+        ? AppTextStyle.title3
+        : (compact ? AppTextStyle.callout : AppTextStyle.headline);
+    final name = mobile || !compact
+        ? AppTextStyle.headline
+        : AppTextStyle.callout;
+    final fromProviders = quota?.fromProviders ?? false;
+    final endText = _endText(context, profile, expiry, fromProviders);
+    final Widget? end = _endWidget(context, endText, expiry);
+    final sync = _syncOf(profile, providers);
+    final nameRow = _nameRow(context, profile, switchable, name);
     return DashboardCard(
       semanticLabel: appLocalizations.profile,
       onTap: mobile || profile == null
@@ -236,6 +284,95 @@ class _SyncButton extends ConsumerWidget {
       glyph: AppGlyphs.sync,
       tooltip: context.appLocalizations.update,
       onPressed: () => syncProfile(ref, profile),
+    );
+  }
+}
+
+class _BundleSyncButton extends ConsumerWidget {
+  const _BundleSyncButton({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    if (isUpdating) {
+      return const SizedBox.square(
+        dimension: 32,
+        child: Center(child: ActivityIndicator(size: 18)),
+      );
+    }
+    return DashboardIconButton(
+      glyph: AppGlyphs.sync,
+      tooltip: context.appLocalizations.update,
+      onPressed: () => unawaited(
+        globalState.loadingRun(
+          () => ref
+              .read(bundlesActionProvider.notifier)
+              .generateBundle(profile.id, refresh: true),
+          tag: LoadingTag.profiles,
+          title: context.appLocalizations.sync,
+        ),
+      ),
+    );
+  }
+}
+
+Widget? _providersSyncButton(List<ExternalProvider> providers) {
+  final syncable = [
+    for (final provider in providers)
+      if (provider.type == 'Proxy' && provider.vehicleType == 'HTTP') provider,
+  ];
+  return syncable.isEmpty ? null : _ProvidersSyncButton(providers: syncable);
+}
+
+/// A config built from proxy providers has no subscription of its own to
+/// re-download, so its refresh updates the providers the quota comes from.
+class _ProvidersSyncButton extends ConsumerStatefulWidget {
+  const _ProvidersSyncButton({required this.providers});
+
+  final List<ExternalProvider> providers;
+
+  @override
+  ConsumerState<_ProvidersSyncButton> createState() =>
+      _ProvidersSyncButtonState();
+}
+
+class _ProvidersSyncButtonState extends ConsumerState<_ProvidersSyncButton> {
+  bool _isUpdating = false;
+
+  Future<void> _handleUpdate() async {
+    if (_isUpdating) {
+      return;
+    }
+    final proxiesAction = ref.read(proxiesActionProvider.notifier);
+    setState(() => _isUpdating = true);
+    var messages = <UpdatingMessage>[];
+    try {
+      messages = await proxiesAction.updateProviders(
+        widget.providers,
+        showLoading: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdating = false);
+      }
+    }
+    dialogs.showFailures(messages);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isUpdating) {
+      return const SizedBox.square(
+        dimension: 32,
+        child: Center(child: ActivityIndicator(size: 18)),
+      );
+    }
+    return DashboardIconButton(
+      glyph: AppGlyphs.sync,
+      tooltip: context.appLocalizations.update,
+      onPressed: _handleUpdate,
     );
   }
 }

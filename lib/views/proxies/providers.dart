@@ -20,8 +20,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ExternalProvidersSliver extends ConsumerStatefulWidget {
   final List<ExternalProvider> providers;
+  final String? title;
 
-  const ExternalProvidersSliver({super.key, required this.providers});
+  const ExternalProvidersSliver({
+    super.key,
+    required this.providers,
+    this.title,
+  });
 
   @override
   ConsumerState<ExternalProvidersSliver> createState() =>
@@ -33,24 +38,13 @@ class _ExternalProvidersSliverState
   bool _isUpdating = false;
 
   Future<void> _updateProviders() async {
-    final appLocalizations = context.appLocalizations;
     final proxiesAction = ref.read(proxiesActionProvider.notifier);
-    final List<UpdatingMessage> messages = [];
     setState(() => _isUpdating = true);
+    var messages = <UpdatingMessage>[];
     try {
-      await Future.wait(
-        widget.providers.map((provider) async {
-          try {
-            await proxiesAction.updateProvider(provider, showLoading: true);
-          } catch (error) {
-            messages.add(
-              UpdatingMessage(
-                label: provider.name,
-                message: userFacingErrorMessage(error, appLocalizations),
-              ),
-            );
-          }
-        }),
+      messages = await proxiesAction.updateProviders(
+        widget.providers,
+        showLoading: true,
       );
     } finally {
       if (mounted) {
@@ -68,7 +62,7 @@ class _ExternalProvidersSliverState
       slivers: [
         SliverToBoxAdapter(
           child: ListHeader(
-            title: appLocalizations.providers,
+            title: widget.title ?? appLocalizations.providers,
             actions: [
               IconButtonData(
                 glyph: AppGlyphs.sync,
@@ -194,35 +188,8 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
     );
   }
 
-  void _handleShowSubscriptionInfo() {
-    unawaited(
-      dialogs.showCommonDialog<void>(
-        child: Builder(
-          builder: (context) {
-            return AlertDialog(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              title: context.appLocalizations.subscriptionInfo,
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Text(context.appLocalizations.confirm),
-                ),
-              ],
-              child: SubscriptionInfoDetailView(
-                subscriptionInfo: provider.subscriptionInfo!,
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   List<PopupMenuItem> _menuItems(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final subscriptionInfo = provider.subscriptionInfo;
     return [
       if (_file == _ProviderFile.text)
         PopupMenuItem(
@@ -254,12 +221,6 @@ class _ProviderItemState extends ConsumerState<ProviderItem> {
           onPressed: () {
             _handleUpdateProvider();
           },
-        ),
-      if (subscriptionInfo != null && subscriptionInfo.total > 0)
-        PopupMenuItem(
-          glyph: AppGlyphs.dataUsage,
-          label: appLocalizations.subscriptionInfo,
-          onPressed: _handleShowSubscriptionInfo,
         ),
     ];
   }
@@ -305,6 +266,7 @@ class _ExternalProviderItem extends StatelessWidget {
         title: provider.name,
         chip: usage == null ? null : count.compact,
         expire: subscriptionInfo?.expireDate,
+        permanent: provider.type == 'Proxy',
       ),
       subtitle: switch ((subscriptionInfo, usage)) {
         (final info?, final usage?) => _TrafficMeter(info: info, usage: usage),

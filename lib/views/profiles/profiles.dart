@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add.dart';
+import 'merge.dart';
 import 'edit.dart';
 import 'preview.dart';
 import 'resources.dart';
@@ -171,11 +172,45 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
 class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   ScrollController? _controller;
   var _revealed = false;
+  int? _expandedBundleId;
 
   @override
   void dispose() {
     _controller?.dispose();
     super.dispose();
+  }
+
+  /// A collapsed merge stands for its members until the merge is unfolded.
+  List<Profile> get _visibleProfiles {
+    final hidden = <int>{
+      for (final profile in widget.profiles)
+        if (profile.bundle?.collapsed == true &&
+            profile.id != _expandedBundleId)
+          for (final member in profile.bundleMembers) member.id,
+    };
+    return [
+      for (final profile in widget.profiles)
+        if (!hidden.contains(profile.id)) profile,
+    ];
+  }
+
+  bool _bundleShowsActive(Profile profile) =>
+      profile.isBundle &&
+      profile.id != _expandedBundleId &&
+      profile.bundle?.collapsed == true &&
+      profile.bundleMembers.any(
+        (member) => member.id == widget.currentProfileId,
+      );
+
+  bool _isMergedVisible(Profile profile) => widget.profiles.any(
+    (item) =>
+        item.id != profile.id &&
+        item.bundle?.collapsed == false &&
+        item.bundleMembers.any((member) => member.id == profile.id),
+  );
+
+  void _toggleExpand(int id) {
+    setState(() => _expandedBundleId = _expandedBundleId == id ? null : id);
   }
 
   double get _horizontalPadding => context.listInsets.margin;
@@ -199,9 +234,13 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     required double pixels,
     required double maxScrollExtent,
   }) {
-    final index = widget.profiles.indexWhere(
+    final profiles = _visibleProfiles;
+    var index = profiles.indexWhere(
       (profile) => profile.id == widget.currentProfileId,
     );
+    if (index == -1) {
+      index = profiles.indexWhere(_bundleShowsActive);
+    }
     if (index == -1) {
       return null;
     }
@@ -221,7 +260,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     if (!_revealed) {
       return 0;
     }
-    final rows = (widget.profiles.length / _columnsFor(size.width)).ceil();
+    final rows = (_visibleProfiles.length / _columnsFor(size.width)).ceil();
     final extent =
         _padding.vertical +
         rows * _profileItemHeight +
@@ -254,13 +293,20 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final profiles = widget.profiles;
+    final profiles = _visibleProfiles;
     final children = SliverChildBuilderDelegate((context, index) {
       final profile = profiles[index];
+      final bundleActive = _bundleShowsActive(profile);
       return ProfileItem(
         key: ValueKey(profile.id),
         profile: profile,
         groupValue: widget.currentProfileId,
+        bundleActive: bundleActive,
+        merged: _isMergedVisible(profile),
+        isExpanded: profile.id == _expandedBundleId,
+        onToggleExpand: profile.isBundle && (profile.bundle?.collapsed ?? false)
+            ? () => _toggleExpand(profile.id)
+            : null,
         onChanged: (profileId) {
           ref.read(currentProfileIdProvider.notifier).value = profileId;
         },
@@ -316,22 +362,33 @@ class ProfileItem extends ConsumerWidget {
   final Profile profile;
   final int? groupValue;
   final void Function(int? value) onChanged;
+  final bool bundleActive;
+  final bool merged;
+  final bool isExpanded;
+  final VoidCallback? onToggleExpand;
 
   const ProfileItem({
     super.key,
     required this.profile,
     required this.groupValue,
     required this.onChanged,
+    this.bundleActive = false,
+    this.merged = false,
+    this.isExpanded = false,
+    this.onToggleExpand,
   });
 
   Future<void> _handleDeleteProfile(BuildContext context, WidgetRef ref) async {
     final profilesAction = ref.read(profilesActionProvider.notifier);
     final appLocalizations = context.appLocalizations;
     final users = await profilesAction.providerUsers(profile);
+    final bundles = ref.read(profilesProvider).bundlesOf(profile.id);
     final res = await dialogs.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(
-        text: users.isEmpty
+        text: bundles.isNotEmpty
+            ? appLocalizations.mergedDeleteMemberTip(bundles.first.realLabel)
+            : users.isEmpty
             ? appLocalizations.deleteTip(appLocalizations.profile)
             : appLocalizations.providerInUse(
                 profile.realLabel,
@@ -354,20 +411,41 @@ class ProfileItem extends ConsumerWidget {
   }
 
   SubscriptionInfo? get _subscriptionInfo =>
-      profile.type == ProfileType.url ? profile.subscriptionInfo : null;
+      profile.type == ProfileType.url || profile.isBundle
+      ? profile.subscriptionInfo
+      : null;
 
   String _subtitle(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final bundle = profile.bundle;
+    if (bundle != null) {
+      final info = profile.subscriptionInfo;
+      final usage = info != null && info.usage != null
+          ? '${(info.upload + info.download).traffic.show} / '
+                '${info.total.traffic.show}'
+          : null;
+      final report = bundle.report;
+      final summary = report.proxies > 0
+          ? ' · ${appLocalizations.mergeProxiesCount(report.proxies)}'
+          : '';
+      final text =
+          '${usage ?? appLocalizations.mergeMembersCount(bundle.members.length)}'
+          '$summary';
+      return merged ? '$text · ${appLocalizations.mergedBadge}' : text;
+    }
     final info = _subscriptionInfo;
+    final String text;
     if (info != null && info.usage != null) {
       final used = info.upload + info.download;
-      return '${used.traffic.show} / ${info.total.traffic.show}';
+      text = '${used.traffic.show} / ${info.total.traffic.show}';
+    } else {
+      text = switch (profile.type) {
+        ProfileType.url => appLocalizations.remote,
+        ProfileType.file => appLocalizations.local,
+        ProfileType.custom => appLocalizations.custom,
+      };
     }
-    final appLocalizations = context.appLocalizations;
-    return switch (profile.type) {
-      ProfileType.url => appLocalizations.remote,
-      ProfileType.file => appLocalizations.local,
-      ProfileType.custom => appLocalizations.custom,
-    };
+    return merged ? '$text · ${appLocalizations.mergedBadge}' : text;
   }
 
   Widget _buildTrailing(BuildContext context, {required bool isUpdating}) {
@@ -426,6 +504,15 @@ class ProfileItem extends ConsumerWidget {
   }
 
   void _handleEdit(BuildContext context) {
+    if (profile.isBundle) {
+      unawaited(
+        BaseNavigator.push<void>(
+          context,
+          MergeProfileView(profileId: profile.id),
+        ),
+      );
+      return;
+    }
     if (profile.type == ProfileType.custom) {
       _handlePushCustomProfilePage(context, profile.id);
     } else {
@@ -437,13 +524,30 @@ class ProfileItem extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final isUrl = profile.type == ProfileType.url;
     final isCustom = profile.type == ProfileType.custom;
+    final isBundle = profile.isBundle;
     return [
       PopupMenuItem(
         glyph: AppGlyphs.edit,
         label: appLocalizations.edit,
         onPressed: () => _handleEdit(context),
       ),
-      if (isCustom) ...[
+      if (isBundle)
+        PopupMenuItem(
+          glyph: AppGlyphs.sync,
+          label: appLocalizations.sync,
+          onPressed: () {
+            unawaited(
+              globalState.loadingRun(
+                () => ref
+                    .read(bundlesActionProvider.notifier)
+                    .generateBundle(profile.id, refresh: true),
+                tag: LoadingTag.profiles,
+                title: appLocalizations.sync,
+              ),
+            );
+          },
+        )
+      else if (isCustom) ...[
         PopupMenuItem(
           glyph: AppGlyphs.textShort,
           label: appLocalizations.rename,
@@ -524,11 +628,30 @@ class ProfileItem extends ConsumerWidget {
     ];
   }
 
+  Widget? _buildExpandButton(BuildContext context) {
+    if (!profile.isBundle || onToggleExpand == null) {
+      return null;
+    }
+    final appLocalizations = context.appLocalizations;
+    return IconButton(
+      onPressed: onToggleExpand,
+      tooltip: isExpanded
+          ? appLocalizations.mergeCollapseMembers
+          : appLocalizations.mergeExpand,
+      icon: AnimatedRotation(
+        turns: isExpanded ? 0.5 : 0,
+        duration: context.motionDuration(const Duration(milliseconds: 200)),
+        child: const GlyphIcon(AppGlyphs.chevronDown, size: 18),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
-    final isSelected = profile.id == groupValue;
+    final isSelected = profile.id == groupValue || bundleActive;
+    final expand = _buildExpandButton(context);
     return ContextMenuRegion(
       menuBuilder: isUpdating ? null : (context) => _menuItems(context, ref),
       child: Card(
@@ -545,6 +668,7 @@ class ProfileItem extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 8,
             children: [
+              ?expand,
               if (profile.type == ProfileType.custom)
                 _GroupsCountChip(profileId: profile.id)
               else
@@ -555,6 +679,7 @@ class ProfileItem extends ConsumerWidget {
           title: ChipTitle(
             title: profile.realLabel,
             expire: subscriptionInfo?.expireDate,
+            permanent: (subscriptionInfo?.total ?? 0) > 0,
             style: AppTextStyle.headline.of(context),
           ),
           subtitle: Text(

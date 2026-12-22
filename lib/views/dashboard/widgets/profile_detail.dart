@@ -29,6 +29,78 @@ void showProfilesSheet(BuildContext context) {
 
 typedef ProfileStats = ({int groups, int proxies, int rules, int providers});
 
+typedef ProfileQuota = ({SubscriptionInfo info, bool fromProviders});
+
+typedef ProviderQuota = ({ExternalProvider provider, SubscriptionInfo info});
+
+/// Proxy providers that report a quota, the one ending soonest first and the
+/// long-term ones last.
+List<ProviderQuota> providerQuotasOf(Iterable<ExternalProvider> providers) {
+  final quotas = <ProviderQuota>[];
+  for (final provider in providers) {
+    final info = provider.subscriptionInfo;
+    if (provider.type != 'Proxy' || info == null || info.total <= 0) {
+      continue;
+    }
+    quotas.add((provider: provider, info: info));
+  }
+  quotas.sort((a, b) {
+    final aExpire = a.info.expire;
+    final bExpire = b.info.expire;
+    if (aExpire == 0 || bExpire == 0) {
+      return aExpire == bExpire ? 0 : (aExpire == 0 ? 1 : -1);
+    }
+    return aExpire.compareTo(bExpire);
+  });
+  return quotas;
+}
+
+/// A profile's own subscription headers come first. A config built from proxy
+/// providers carries none of its own, so it reports the quota those providers
+/// were fetched with instead, summed because the card shows one meter.
+ProfileQuota? profileQuotaOf(
+  Profile? profile,
+  Iterable<ExternalProvider> providers,
+) {
+  final own = profile?.subscriptionInfo;
+  if (own != null && own.total > 0) {
+    return (info: own, fromProviders: false);
+  }
+  final info = _providersQuota(providerQuotasOf(providers));
+  if (info != null) {
+    return (info: info, fromProviders: true);
+  }
+  // An unlimited plan reports an expiry and no quota.
+  return own != null && own.expire > 0
+      ? (info: own, fromProviders: false)
+      : null;
+}
+
+SubscriptionInfo? _providersQuota(List<ProviderQuota> quotas) {
+  var upload = 0;
+  var download = 0;
+  var total = 0;
+  var expire = 0;
+  for (final quota in quotas) {
+    final info = quota.info;
+    upload += info.upload;
+    download += info.download;
+    total += info.total;
+    if (info.expire > 0 && (expire == 0 || info.expire < expire)) {
+      expire = info.expire;
+    }
+  }
+  if (total <= 0) {
+    return null;
+  }
+  return SubscriptionInfo(
+    upload: upload,
+    download: download,
+    total: total,
+    expire: expire,
+  );
+}
+
 ProfileStats profileStatsOf(
   ConfigCounts counts,
   List<ExternalProvider> providers,
@@ -88,11 +160,34 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
       ),
     );
     final appLocalizations = context.appLocalizations;
-    final subscriptionInfo = profile.subscriptionInfo;
+    final quota = profileQuotaOf(profile, providers);
+    final proxyProviders = [
+      for (final provider in providers)
+        if (provider.type == 'Proxy') provider,
+    ];
+    final otherProviders = [
+      for (final provider in providers)
+        if (provider.type != 'Proxy') provider,
+    ];
     return Scaffold(
       title: profile.realLabel,
       iconActions: [
-        if (profile.type == ProfileType.url)
+        if (profile.isBundle)
+          IconButtonData(
+            glyph: AppGlyphs.sync,
+            tooltip: appLocalizations.sync,
+            isLoading: isUpdating,
+            onPressed: () => unawaited(
+              globalState.loadingRun(
+                () => ref
+                    .read(bundlesActionProvider.notifier)
+                    .generateBundle(profile.id, refresh: true),
+                tag: LoadingTag.profiles,
+                title: appLocalizations.sync,
+              ),
+            ),
+          )
+        else if (profile.type == ProfileType.url)
           IconButtonData(
             glyph: AppGlyphs.sync,
             tooltip: appLocalizations.sync,
@@ -122,13 +217,17 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                         null => null,
                       },
                     ),
-                    if (subscriptionInfo != null && subscriptionInfo.total > 0)
+                    if (profile.isBundle)
+                      _BundleMembersSection(profile: profile)
+                    else if (quota != null &&
+                        !quota.fromProviders &&
+                        quota.info.total > 0)
                       generateSection(
                         title: appLocalizations.subscriptionInfo,
                         items: [
                           ListItem(
                             title: SubscriptionInfoView(
-                              subscriptionInfo: subscriptionInfo,
+                              subscriptionInfo: quota.info,
                             ),
                           ),
                         ],
@@ -151,8 +250,13 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                     ),
                   ],
                 ),
-                if (providers.isNotEmpty)
-                  ExternalProvidersSliver(providers: providers),
+                if (proxyProviders.isNotEmpty)
+                  ExternalProvidersSliver(
+                    providers: proxyProviders,
+                    title: appLocalizations.proxyProviders,
+                  ),
+                if (otherProviders.isNotEmpty)
+                  ExternalProvidersSliver(providers: otherProviders),
               ],
             ),
           ),
@@ -258,6 +362,107 @@ class _InfoRow extends StatelessWidget {
             .copyWith(color: context.colorScheme.onSurfaceVariant),
         child: value,
       ),
+    );
+  }
+}
+
+/// What a merge is made of, one row per subscription with the bar its own
+/// plan deserves, and one sync for all of them.
+class _BundleMembersSection extends ConsumerWidget {
+  const _BundleMembersSection({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final profiles = ref.watch(profilesProvider);
+    final rows = <Widget>[];
+    for (final member in profile.bundleMembers) {
+      final target = profiles.getProfile(member.id);
+      if (target == null) {
+        continue;
+      }
+      final info = target.subscriptionInfo;
+      rows.add(
+        ListItem(
+          title: ChipTitle(
+            title: target.realLabel,
+            chip: member.proxies > 0 ? member.proxies.compact : null,
+            expire: info?.expireDate,
+            permanent: (info?.total ?? 0) > 0,
+          ),
+          subtitle: info == null || !info.hasUsage
+              ? null
+              : _MemberUsage(info: info),
+          trailing: LastUpdateTimeText(
+            lastUpdateDate: target.lastUpdateDate,
+            compact: true,
+            style: context.listCaptionStyle,
+          ),
+        ),
+      );
+    }
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final updating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    return generateSection(
+      title: appLocalizations.mergeMembers,
+      actions: [
+        IconButtonData(
+          glyph: AppGlyphs.sync,
+          tooltip: appLocalizations.sync,
+          isLoading: updating,
+          onPressed: updating
+              ? null
+              : () => unawaited(
+                  globalState.loadingRun(
+                    () => ref
+                        .read(bundlesActionProvider.notifier)
+                        .generateBundle(profile.id, refresh: true),
+                    tag: LoadingTag.profiles,
+                    title: appLocalizations.sync,
+                  ),
+                ),
+        ),
+      ],
+      items: rows,
+    );
+  }
+}
+
+/// One subscription's share of its own plan, as a bar rather than a number
+/// alone.
+class _MemberUsage extends StatelessWidget {
+  const _MemberUsage({required this.info});
+
+  final SubscriptionInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final used = info.upload + info.download;
+    final share = info.total > 0
+        ? (used / info.total).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(
+          info.total > 0
+              ? '${used.traffic.show} / ${info.total.traffic.show}'
+              : used.traffic.show,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (info.total > 0)
+          LinearProgressIndicator(
+            minHeight: 4,
+            value: share,
+            backgroundColor: context.colorScheme.primary.opacity15,
+          ),
+      ],
     );
   }
 }

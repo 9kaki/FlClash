@@ -5473,4 +5473,219 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'No generado';
+
+  @override
+  String profileShortestDaysLeft(num days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Quedan $days días como mínimo',
+      one: 'Queda 1 día como mínimo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleOptions => 'Interruptores de reglas';
+
+  @override
+  String get ruleOptionsGroups => 'Grupos de políticas';
+
+  @override
+  String get ruleOptionsOthers => 'Otras opciones';
+
+  @override
+  String get ruleOptionsEmpty => 'Este script no declara interruptores';
+
+  @override
+  String get ruleOptionsEmptyDesc =>
+      'Un script declara sus interruptores en ruleOptionsEnable; solo esos se pueden cambiar aquí.';
+
+  @override
+  String get ruleOptionsFailed =>
+      'No se pudieron leer los interruptores del script';
+
+  @override
+  String get ruleOptionsLockedGroup =>
+      'La regla final apunta aquí, así que sigue activo';
+
+  @override
+  String get ruleOptionsRejected =>
+      'El script rechazó estos interruptores y se han restaurado';
+
+  @override
+  String get longTermSubscription => 'Largo plazo';
+
+  @override
+  String get subscriptionMerge => 'Fusión de suscripciones';
+
+  @override
+  String mergedSubscriptionLabel(Object index) {
+    return 'Suscripción fusionada $index';
+  }
+
+  @override
+  String get mergeMembers => 'Suscripciones fusionadas';
+
+  @override
+  String get mergeMembersDesc =>
+      'Los nodos se fusionan en este orden; los idénticos se conservan una vez y gana la suscripción anterior.';
+
+  @override
+  String get mergeAddMember => 'Añadir una suscripción';
+
+  @override
+  String get mergeAddUrl => 'Añadir desde un enlace';
+
+  @override
+  String get mergeAddUrlDesc =>
+      'Descarga la suscripción y la une a esta fusión.';
+
+  @override
+  String get mergeNoMembers => 'Todavía no se ha unido ninguna suscripción';
+
+  @override
+  String mergeMemberLimit(Object count) {
+    return 'Una fusión admite hasta $count suscripciones';
+  }
+
+  @override
+  String get mergeNodePrefix => 'Etiqueta del nodo';
+
+  @override
+  String mergeNodePrefixValue(Object prefix) {
+    return 'Etiquetado $prefix';
+  }
+
+  @override
+  String get mergeNodePrefixNone => 'Sin etiqueta';
+
+  @override
+  String mergeMemberFailed(Object message) {
+    return 'Fuera de la fusión: $message';
+  }
+
+  @override
+  String mergeReport(Object proxies, Object duplicates, Object members) {
+    return '$proxies nodos · $duplicates duplicados · $members suscripciones';
+  }
+
+  @override
+  String get mergeRegenerate => 'Fusionar de nuevo';
+
+  @override
+  String get mergeLastGenerated => 'Última fusión';
+
+  @override
+  String get mergeCollapse => 'Contraer la lista';
+
+  @override
+  String get mergeCollapseDesc =>
+      'La página de perfiles solo muestra la fusión; abre su tarjeta para ver las suscripciones.';
+
+  @override
+  String get mergeExpand => 'Mostrar suscripciones';
+
+  @override
+  String mergeMembersCount(Object count) {
+    return '$count suscripciones';
+  }
+
+  @override
+  String mergeProxiesCount(Object count) {
+    return '$count nodos';
+  }
+
+  @override
+  String mergeSummary(Object count, Object proxies) {
+    return '$count configuraciones fusionadas · $proxies nodos';
+  }
+
+  @override
+  String get mergedBadge => 'Fusionado';
+
+  @override
+  String mergedDeleteMemberTip(Object label) {
+    return 'Este perfil está fusionado en «$label». Al eliminarlo sale de esa fusión.';
+  }
+
+  @override
+  String get managedMode => 'Modo alojado';
+
+  @override
+  String get managedModeDesc =>
+      'Cada suscripción pasa por este script antes de unirse a una fusión, así los nodos y el enrutado se tratan igual.';
+
+  @override
+  String get managedScript => 'Script alojado';
+
+  @override
+  String get managedScriptSource => 'Origen del script';
+
+  @override
+  String get managedScriptSourceInvalid => 'Introduce un enlace http o https';
+
+  @override
+  String get managedScriptUnset => 'Sin definir';
+
+  @override
+  String get managedScriptLocal => 'Editado aquí';
+
+  @override
+  String get managedScriptEmpty => 'Aún no hay script';
+
+  @override
+  String managedScriptVersion(Object version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get managedScriptVersionNone => 'Sin versión declarada';
+
+  @override
+  String get managedScriptSync => 'Sincronizar desde el origen';
+
+  @override
+  String get managedScriptSyncDesc =>
+      'Descarga el script y vuelve a fusionar todas las suscripciones.';
+
+  @override
+  String get managedScriptEnable => 'Definir un origen';
+
+  @override
+  String get managedScriptRestore => 'Borrar el script';
+
+  @override
+  String get managedScriptRestoreTip =>
+      'Entonces la fusión solo deduplica nodos y une grupos; no se ejecuta ningún script alojado.';
+
+  @override
+  String managedScriptSynced(Object version) {
+    return 'Versión sincronizada $version';
+  }
+
+  @override
+  String get managedScriptOptions => 'Interruptores del script';
+
+  @override
+  String managedScriptOptionsCount(Object count) {
+    return '$count interruptores';
+  }
+
+  @override
+  String get managedScriptRegenerate =>
+      'Fusionar todas las suscripciones de nuevo';
+
+  @override
+  String get managedScriptRegenerateDesc =>
+      'Aplica el script y los cambios de interruptores a todas las fusiones.';
+
+  @override
+  String get mergeMoveUp => 'Subir';
+
+  @override
+  String get mergeMoveDown => 'Bajar';
+
+  @override
+  String get mergeCollapseMembers => 'Ocultar suscripciones';
 }

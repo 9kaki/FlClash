@@ -53,6 +53,19 @@ class ScriptsAction extends _$ScriptsAction {
 
   Future<void> updateScript(Script script) => changeUrl(script, script.url!);
 
+  Future<void> setOptions(Script script, Map<String, bool> options) =>
+      _writes.run(() async {
+        await database
+            .update(database.scripts)
+            .replace(script.copyWith(customOptions: options).toCompanion());
+        if (!ref.mounted) {
+          return;
+        }
+        if (ref.read(currentProfileProvider)?.scriptId == script.id) {
+          _apply();
+        }
+      });
+
   /// False when [script] was deleted, moved or edited during the download.
   Future<bool> changeUrl(Script script, String url) async {
     final keys = ref.read(updatingKeysProvider.notifier);
