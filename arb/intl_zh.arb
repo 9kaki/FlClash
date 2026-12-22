@@ -1621,17 +1621,5 @@
   "managedScriptRegenerateDesc": "把脚本与开关的改动应用到全部合并订阅。",
   "mergeMoveUp": "上移",
   "mergeMoveDown": "下移",
-  "mergeCollapseMembers": "收起订阅",
-  "networkTest": "网络测试",
-  "speedTest": "网络测速",
-  "speedTestStart": "开始测速",
-  "speedTestConnecting": "正在连接",
-  "speedTestDone": "测速完成",
-  "speedTestFailed": "测速失败",
-  "speedTestIdleUnit": "Mbps",
-  "speedTestResults": "测速结果",
-  "speedTestJitter": "抖动",
-  "speedTestOutbound": "出口节点",
-  "speedTestOutboundDesc": "选择要测试的节点",
-  "speedTestCurrentOutbound": "当前出口"
+  "mergeCollapseMembers": "收起订阅"
 }

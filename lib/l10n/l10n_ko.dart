@@ -5459,40 +5459,4 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => '구독 숨기기';
-
-  @override
-  String get networkTest => '네트워크 테스트';
-
-  @override
-  String get speedTest => '속도 테스트';
-
-  @override
-  String get speedTestStart => '테스트 시작';
-
-  @override
-  String get speedTestConnecting => '연결 중';
-
-  @override
-  String get speedTestDone => '테스트 완료';
-
-  @override
-  String get speedTestFailed => '테스트 실패';
-
-  @override
-  String get speedTestIdleUnit => 'Mbps';
-
-  @override
-  String get speedTestResults => '테스트 결과';
-
-  @override
-  String get speedTestJitter => '지터';
-
-  @override
-  String get speedTestOutbound => '출구 노드';
-
-  @override
-  String get speedTestOutboundDesc => '테스트할 노드 선택';
-
-  @override
-  String get speedTestCurrentOutbound => '현재 출구';
 }

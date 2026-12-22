@@ -5,6 +5,11 @@ on:
     branches:
       - sync/upstream-0.9.7
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: Version code to build with instead of the generated one
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -109,9 +114,14 @@ jobs:
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
       - name: Bump the version code
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
         run: |
           set -euo pipefail
-          code="$(date -u +%Y%m%d)$(printf '%02d' "$((GITHUB_RUN_NUMBER % 100))")"
+          code="${VERSION_CODE:-}"
+          if [[ -z "$code" ]]; then
+            code="$(date -u +%Y%m%d)$(printf '%02d' "$((GITHUB_RUN_NUMBER % 100))")"
+          fi
           current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' pubspec.yaml | head -1)"
           base="${current%%+*}"
           sed -i -E "s/^version:[[:space:]].*/version: $base+$code/" pubspec.yaml

@@ -5373,40 +5373,4 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => 'サブスクリプションを隠す';
-
-  @override
-  String get networkTest => 'ネットワークテスト';
-
-  @override
-  String get speedTest => '速度テスト';
-
-  @override
-  String get speedTestStart => '測定を開始';
-
-  @override
-  String get speedTestConnecting => '接続中';
-
-  @override
-  String get speedTestDone => '測定完了';
-
-  @override
-  String get speedTestFailed => '測定失敗';
-
-  @override
-  String get speedTestIdleUnit => 'Mbps';
-
-  @override
-  String get speedTestResults => '測定結果';
-
-  @override
-  String get speedTestJitter => 'ジッター';
-
-  @override
-  String get speedTestOutbound => '出口ノード';
-
-  @override
-  String get speedTestOutboundDesc => '測定するノードを選択';
-
-  @override
-  String get speedTestCurrentOutbound => '現在の出口';
 }

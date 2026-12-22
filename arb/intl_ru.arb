@@ -1621,17 +1621,5 @@
   "managedScriptRegenerateDesc": "Применяет скрипт и изменения переключателей ко всем слияниям.",
   "mergeMoveUp": "Выше",
   "mergeMoveDown": "Ниже",
-  "mergeCollapseMembers": "Скрыть подписки",
-  "networkTest": "Сетевой тест",
-  "speedTest": "Тест скорости",
-  "speedTestStart": "Начать тест",
-  "speedTestConnecting": "Подключение",
-  "speedTestDone": "Готово",
-  "speedTestFailed": "Ошибка теста",
-  "speedTestIdleUnit": "Mbps",
-  "speedTestResults": "Результаты",
-  "speedTestJitter": "Джиттер",
-  "speedTestOutbound": "Исходящий узел",
-  "speedTestOutboundDesc": "Выберите узел для теста",
-  "speedTestCurrentOutbound": "Текущий выход"
+  "mergeCollapseMembers": "Скрыть подписки"
 }

@@ -5322,40 +5322,4 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mergeCollapseMembers => '收起订阅';
-
-  @override
-  String get networkTest => '网络测试';
-
-  @override
-  String get speedTest => '网络测速';
-
-  @override
-  String get speedTestStart => '开始测速';
-
-  @override
-  String get speedTestConnecting => '正在连接';
-
-  @override
-  String get speedTestDone => '测速完成';
-
-  @override
-  String get speedTestFailed => '测速失败';
-
-  @override
-  String get speedTestIdleUnit => 'Mbps';
-
-  @override
-  String get speedTestResults => '测速结果';
-
-  @override
-  String get speedTestJitter => '抖动';
-
-  @override
-  String get speedTestOutbound => '出口节点';
-
-  @override
-  String get speedTestOutboundDesc => '选择要测试的节点';
-
-  @override
-  String get speedTestCurrentOutbound => '当前出口';
 }
