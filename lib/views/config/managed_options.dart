@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/managed_script.dart';
@@ -202,10 +203,21 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
   Widget _buildIcon(String name, Map<String, String> icons) {
     final src = icons[name];
     final fallback = GroupMonogram(name);
-    if (src == null || !_isRemote(src)) {
+    if (src == null || src.isEmpty) {
       return fallback;
     }
-    return CommonTargetIcon(src: src, fallback: fallback);
+    if (_isRemote(src)) {
+      return CommonTargetIcon(src: src, fallback: fallback);
+    }
+    if (src.length > 8) {
+      return fallback;
+    }
+    return EmojiText(
+      src,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: ListTextScope.of(context).header.of(context),
+    );
   }
 
   Widget _buildSwitch({
@@ -218,7 +230,12 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
         dimension: 24,
         child: Center(child: _buildIcon(name, icons)),
       ),
-      title: Text(name),
+      title: Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: ListTextScope.of(context).header.of(context),
+      ),
       subtitle: locked
           ? Text(context.appLocalizations.ruleOptionsLockedGroup)
           : null,
@@ -231,7 +248,7 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
 
   Widget _buildContent(RuleSwitchSet switches) {
     final appLocalizations = context.appLocalizations;
-    final declared = {for (final name in switches.groups) name};
+    final declared = <String>{...switches.groups, ...switches.icons.keys};
     final groupNames = [
       for (final name in _values.keys)
         if (declared.contains(name)) name,
@@ -244,7 +261,10 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
       padding: context.listInsets
           .page(top: 16, bottom: 16)
           .copyWith(
-            top: context.contentTopPadding,
+            top: math.max(
+              0.0,
+              context.contentTopPadding - listHeaderPaddingOf(context).top,
+            ),
             bottom: 16 + context.bottomInset,
           ),
       children: [

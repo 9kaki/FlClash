@@ -48,23 +48,39 @@ String _ruleOptionsProbe(String script) {
       '$_optionsMarker && typeof $_optionsMarker === "object" '
       '? $_optionsMarker : {};\n'
       '  var icons = {};\n'
-      '  if (typeof serviceConfigs !== "undefined" && '
-      'Array.isArray(serviceConfigs)) {\n'
-      '    for (var i = 0; i < serviceConfigs.length; i++) {\n'
-      '      var service = serviceConfigs[i];\n'
-      '      if (service && service.name && '
-      'typeof service.icon === "string") {\n'
-      '        icons[service.name] = service.icon;\n'
-      '      }\n'
+      '  var groups = [];\n'
+      '  var sources = [];\n'
+      '  if (typeof serviceConfigs !== "undefined") '
+      'sources.push(serviceConfigs);\n'
+      '  if (typeof baseGroups !== "undefined") sources.push(baseGroups);\n'
+      '  if (typeof regionDefinitions !== "undefined") '
+      'sources.push(regionDefinitions);\n'
+      '  if (typeof rateRegionDefinitions !== "undefined") '
+      'sources.push(rateRegionDefinitions);\n'
+      '  if (typeof allRegionDefinitions !== "undefined") '
+      'sources.push(allRegionDefinitions);\n'
+      '  if (typeof proxyGroups !== "undefined") sources.push(proxyGroups);\n'
+      '  function collect(list) {\n'
+      '    if (!Array.isArray(list)) return;\n'
+      '    for (var i = 0; i < list.length; i++) {\n'
+      '      var item = list[i];\n'
+      '      if (!item || typeof item !== "object" || '
+      'typeof item.name !== "string" || !item.name) continue;\n'
+      '      var mark = item.icon || item.flag || item.emoji;\n'
+      '      if (typeof mark === "string" && mark) icons[item.name] = mark;\n'
       '    }\n'
       '  }\n'
-      '  var groups = [];\n'
+      '  for (var s = 0; s < sources.length; s++) collect(sources[s]);\n'
       '  if (typeof Compatible_With_Bettbox !== "undefined" && '
       'Compatible_With_Bettbox && '
       'Array.isArray(Compatible_With_Bettbox.policyGroupOptions)) {\n'
       '    var declared = Compatible_With_Bettbox.policyGroupOptions;\n'
+      '    collect(declared);\n'
       '    for (var j = 0; j < declared.length; j++) {\n'
-      '      if (typeof declared[j] === "string") groups.push(declared[j]);\n'
+      '      if (typeof declared[j] === "string" && declared[j]) '
+      'groups.push(declared[j]);\n'
+      '      else if (declared[j] && typeof declared[j] === "object" && '
+      'typeof declared[j].name === "string") groups.push(declared[j].name);\n'
       '    }\n'
       '  }\n'
       '  var envelope = {};\n'
@@ -127,25 +143,31 @@ ScriptRuleOptions _parseRuleOptions(String source) {
   final rawOptions = payload['options'];
   final rawIcons = payload['icons'];
   final rawGroups = payload['groups'];
+  final options = <String, bool>{
+    if (rawOptions is Map)
+      for (final entry in rawOptions.entries)
+        entry.key.toString(): entry.value is bool ? entry.value as bool : true,
+  };
+  final icons = <String, String>{
+    if (rawIcons is Map)
+      for (final entry in rawIcons.entries)
+        if (entry.value is String && (entry.value as String).isNotEmpty)
+          entry.key.toString(): entry.value as String,
+  };
+  final groups = [
+    if (rawGroups is List)
+      for (final item in rawGroups)
+        if (item is String && item.isNotEmpty) item,
+  ];
   return (
-    options: {
-      if (rawOptions is Map)
-        for (final entry in rawOptions.entries)
-          entry.key.toString(): entry.value is bool
-              ? entry.value as bool
-              : true,
-    },
-    icons: {
-      if (rawIcons is Map)
-        for (final entry in rawIcons.entries)
-          if (entry.value is String && (entry.value as String).isNotEmpty)
-            entry.key.toString(): entry.value as String,
-    },
-    groups: [
-      if (rawGroups is List)
-        for (final item in rawGroups)
-          if (item is String && item.isNotEmpty) item,
-    ],
+    options: options,
+    icons: icons,
+    groups: groups.isNotEmpty
+        ? groups
+        : [
+            for (final name in icons.keys)
+              if (options.containsKey(name)) name,
+          ],
     error: null,
   );
 }

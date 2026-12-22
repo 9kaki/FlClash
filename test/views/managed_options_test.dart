@@ -144,6 +144,33 @@ void main() {
     expect(tester.takeException(), null);
   });
 
+  testWidgets('draws the script emoji icon on a switch', (tester) async {
+    await tester.runAsync(
+      () => ManagedScript.saveContent('$_script\n// emoji icons'),
+    );
+    scriptEvaluator =
+        ({required String script, required String config}) async =>
+            _probeAnswer(icons: const {'Emby': '🇯🇵'});
+    sizeView(tester);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ManagedOptionsView()),
+      ),
+    );
+    await settle(tester, find.text('Emby'));
+    await pumpFrames(tester);
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is EmojiText && widget.text == '🇯🇵',
+      ),
+      findsOne,
+    );
+    expect(find.byType(CommonTargetIcon), findsNothing);
+    expect(tester.takeException(), null);
+  });
+
   testWidgets('a merge editor opens the same switches', (tester) async {
     final local = profilesContainer([_bundle(9)]);
     sizeView(tester, size: const Size(400, 900));

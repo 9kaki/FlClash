@@ -167,6 +167,29 @@ void main() {
       expect(result.options, {'Google': true, 'AI': true});
     });
 
+    test('falls back to the icon names when no groups were declared', () async {
+      answerWith(
+        envelope(
+          options: const {'Google': true, '极简模式': false},
+          icons: const {'Google': 'https://example.com/Google.svg'},
+        ),
+      );
+
+      final result = await extractRuleOptions('script-e');
+
+      expect(result.groups, ['Google']);
+    });
+
+    test('asks the script for its service and region icon tables', () async {
+      answerWith(envelope());
+
+      await extractRuleOptions('script-f');
+
+      expect(calls.single.script, contains('serviceConfigs'));
+      expect(calls.single.script, contains('regionDefinitions'));
+      expect(calls.single.script, contains('Compatible_With_Bettbox'));
+    });
+
     test('reports why a script could not be asked', () async {
       scriptEvaluator =
           ({required String script, required String config}) async {

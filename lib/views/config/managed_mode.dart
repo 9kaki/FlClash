@@ -223,7 +223,6 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
       title: appLocalizations.managedScriptOptions,
       items: [
         ListItem(
-          leading: const GlyphIcon(AppGlyphs.toggleOn),
           title: Text(appLocalizations.ruleOptions),
           subtitle: Text(
             appLocalizations.managedScriptOptionsCount(options.length),
@@ -344,7 +343,6 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
         _buildRow(),
         if (switches != null && switches.values.isNotEmpty)
           ListItem(
-            leading: const GlyphIcon(AppGlyphs.toggleOn),
             title: Text(appLocalizations.ruleOptions),
             subtitle: Text(
               appLocalizations.managedScriptOptionsCount(
