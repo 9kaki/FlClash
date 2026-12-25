@@ -244,7 +244,7 @@ void main() {
     expect(find.byType(SelectionBadge), findsOne);
   });
 
-  testWidgets('a folded merge marks its card when a member is in use', (
+  testWidgets('a folded merge keeps the member in use in its card', (
     tester,
   ) async {
     setUpProfiles(tester, [
@@ -258,10 +258,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('机场甲'), findsNothing);
-    expect(find.text('机场乙'), findsNothing);
+    expect(find.text('机场乙'), findsOne);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey(9)),
+        of: find.byKey(const ValueKey('bundle_member_2')),
         matching: find.byType(SelectionBadge),
       ),
       findsOne,
@@ -270,7 +270,7 @@ void main() {
     expect(tester.takeException(), null);
   });
 
-  testWidgets('folding a merge hides its members again', (tester) async {
+  testWidgets('folding a merge in use keeps only that member', (tester) async {
     setUpProfiles(tester, [
       _url(1, '机场甲'),
       _url(2, '机场乙'),
@@ -282,18 +282,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(currentAppLocalizations.mergeExpand));
     await tester.pumpAndSettle();
-    expect(find.text('机场乙'), findsOne);
-    await tester.tap(
-      find.byTooltip(currentAppLocalizations.mergeCollapseMembers),
-    );
+    await tester.tap(find.byTooltip(currentAppLocalizations.mergeExpand));
     await tester.pumpAndSettle();
 
     expect(find.text('机场甲'), findsNothing);
-    expect(find.text('机场乙'), findsNothing);
+    expect(find.text('机场乙'), findsOne);
     expect(tester.takeException(), null);
   });
 
-  testWidgets('tapping a merge uses it as the profile', (tester) async {
+  testWidgets('switching back to the merge shrinks without a jump', (
+    tester,
+  ) async {
     setUpProfiles(tester, [
       _url(1, '机场甲'),
       _url(2, '机场乙'),
@@ -304,10 +303,22 @@ void main() {
     container.read(currentProfileIdProvider.notifier).value = 2;
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('合并订阅1'));
-    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey(9));
+    final before = tester.getSize(card).height;
+    expect(find.text('机场乙'), findsOne);
 
-    expect(container.read(currentProfileIdProvider), 9);
+    await tester.tap(find.text('合并订阅1'));
+    await tester.pump();
+    expect(find.text('机场甲'), findsNothing);
+
+    var last = before;
+    for (var frame = 0; frame < 24; frame++) {
+      final height = tester.getSize(card).height;
+      expect(height, lessThanOrEqualTo(last + 0.5));
+      last = height;
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
     expect(find.text('机场乙'), findsNothing);
     expect(tester.takeException(), null);
   });
@@ -338,9 +349,7 @@ void main() {
     expect(tester.takeException(), null);
   });
 
-  testWidgets('the member in use is checked among the opened members', (
-    tester,
-  ) async {
+  testWidgets('the member in use is checked inside the panel', (tester) async {
     setUpProfiles(tester, [
       _url(1, '机场甲'),
       _url(2, '机场乙'),
@@ -355,7 +364,7 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey(1)),
+        of: find.byKey(const ValueKey('bundle_member_1')),
         matching: find.byType(SelectionBadge),
       ),
       findsOne,

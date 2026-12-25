@@ -82,6 +82,10 @@ class ChipTitle extends StatelessWidget {
   /// resource that never expires still reads like one that does.
   final bool permanent;
 
+  /// Keeps the expiry chip even when it squeezes the title, for a card whose
+  /// deadline matters more than the title's last letters.
+  final bool alwaysShowExpire;
+
   final TextStyle? style;
 
   /// The style of the expiry chip alone, for a row that needs it smaller.
@@ -93,6 +97,7 @@ class ChipTitle extends StatelessWidget {
     this.chip,
     this.expire,
     this.permanent = false,
+    this.alwaysShowExpire = false,
     this.style,
     this.expireStyle,
   });
@@ -166,8 +171,11 @@ class ChipTitle extends StatelessWidget {
       return row(showExpire: false);
     }
     return LayoutBuilder(
-      builder: (context, constraints) =>
-          row(showExpire: _fitsExpire(context, constraints.maxWidth, expire)),
+      builder: (context, constraints) => row(
+        showExpire:
+            alwaysShowExpire ||
+            _fitsExpire(context, constraints.maxWidth, expire),
+      ),
     );
   }
 }

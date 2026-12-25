@@ -390,10 +390,19 @@ void main() {
     );
     RefreshScrollView grid() =>
         tester.widget<RefreshScrollView>(find.byKey(profilesStoreKey));
-    int columns() =>
-        ((grid().sliver as SliverGrid).gridDelegate
-                as SliverGridDelegateWithFixedCrossAxisCount)
-            .crossAxisCount;
+    int columns() {
+      final items = find.byType(ProfileItem).evaluate().toList();
+      final firstTop = tester.getRect(find.byWidget(items.first.widget)).top;
+      return items
+          .where(
+            (element) =>
+                (tester.getRect(find.byWidget(element.widget)).top - firstTop)
+                    .abs() <
+                0.5,
+          )
+          .length;
+    }
+
     final position = grid().controller.position;
     final initialExtent = position.maxScrollExtent;
     final initialColumns = columns();

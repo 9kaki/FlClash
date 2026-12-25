@@ -54,6 +54,13 @@ Profile _bundle(int id) => Profile(
   bundle: const ProfileBundle(members: [BundleMember(id: 1)]),
 );
 
+Future<void> _saveManagedScript(String content) async {
+  await ManagedScript.setScript(1);
+  final file = File(await appPath.getScriptPath('1'));
+  await file.parent.create(recursive: true);
+  await file.writeAsString(content);
+}
+
 void main() {
   late ProviderContainer container;
 
@@ -79,7 +86,7 @@ void main() {
       }
     });
     await useAppPaths(home);
-    await ManagedScript.saveContent(_script);
+    await _saveManagedScript(_script);
     scriptEvaluator =
         ({required String script, required String config}) async =>
             _probeAnswer();
@@ -145,9 +152,7 @@ void main() {
   });
 
   testWidgets('draws the script emoji icon on a switch', (tester) async {
-    await tester.runAsync(
-      () => ManagedScript.saveContent('$_script\n// emoji icons'),
-    );
+    await tester.runAsync(() => _saveManagedScript('$_script\n// emoji icons'));
     scriptEvaluator =
         ({required String script, required String config}) async =>
             _probeAnswer(icons: const {'Emby': '🇯🇵'});

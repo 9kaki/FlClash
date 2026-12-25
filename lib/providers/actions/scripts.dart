@@ -37,6 +37,10 @@ class ScriptsAction extends _$ScriptsAction {
       await file.safeDelete();
     });
     if (!ref.mounted) return;
+    if (await ManagedScript.scriptId() == id) {
+      await ManagedScript.setScript(null);
+      _notifyManaged();
+    }
     final inUse = ref.read(currentProfileProvider)?.scriptId == id;
     ref
         .read(profilesProvider.notifier)
@@ -46,6 +50,19 @@ class ScriptsAction extends _$ScriptsAction {
         );
     if (inUse) _apply();
   });
+
+  Future<void> _notifyManagedScript(int id) async {
+    if (!ref.mounted || await ManagedScript.scriptId() != id) {
+      return;
+    }
+    _notifyManaged();
+  }
+
+  void _notifyManaged() {
+    ref.invalidate(managedOptionsProvider);
+    ref.invalidate(ruleSwitchesProvider);
+    ref.read(bundlesActionProvider.notifier).generateAll();
+  }
 
   void _apply() => ref
       .read(setupActionProvider.notifier)
@@ -100,10 +117,11 @@ class ScriptsAction extends _$ScriptsAction {
       await file.writeAsStringAtomically(text);
       return true;
     });
-    if (saved &&
-        ref.mounted &&
-        ref.read(currentProfileProvider)?.scriptId == script.id) {
-      _apply();
+    if (saved && ref.mounted) {
+      if (ref.read(currentProfileProvider)?.scriptId == script.id) {
+        _apply();
+      }
+      await _notifyManagedScript(script.id);
     }
     return saved;
   }

@@ -3,19 +3,15 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/managed_script.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/managed_options.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-String managedScriptLabelOf(BuildContext context, String? source) {
-  final name = source?.urlFileName.fileStem ?? '';
-  return name.isEmpty ? context.appLocalizations.managedScriptUnset : name;
-}
 
 /// The managed script a merge runs, in the page every entry opens.
 class ManagedModeView extends ConsumerStatefulWidget {
@@ -49,67 +45,62 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
   /// A change here reaches every reader of the script's switches.
   void _regenerate() {
     ref.invalidate(managedOptionsProvider);
+    ref.invalidate(ruleSwitchesProvider);
     ref.read(bundlesActionProvider.notifier).generateAll();
   }
 
-  Future<void> _handleEditSource() async {
+  Future<void> _handlePickScript() async {
     final appLocalizations = context.appLocalizations;
-    final url = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
+    final scripts = ref.read(scriptsProvider).value ?? const <Script>[];
+    final choice = await showNestedSheet<int>(
+      context,
+      builder: (sheetContext) => SelectionSheet<int>(
         title: appLocalizations.managedScriptSource,
-        value: _state?.source ?? '',
-        hintText: 'https://',
-        labelText: appLocalizations.managedScriptSource,
-        resetValue: '',
-        inputFormatters: TextInputLimits.limit(TextInputLimits.url),
-        validator: (value) {
-          final text = value?.trim() ?? '';
-          if (text.isEmpty || text.isUrl) {
-            return null;
-          }
-          return appLocalizations.managedScriptSourceInvalid;
-        },
+        sections: [
+          SelectionSection(
+            items: [0, for (final script in scripts) script.id],
+            subtitleBuilder: (context, id) {
+              if (id == 0) {
+                return null;
+              }
+              final script = scripts.get(id);
+              if (script == null) {
+                return null;
+              }
+              return switch (script.url) {
+                final url? => url.urlFileName,
+                null => appLocalizations.local,
+              };
+            },
+          ),
+        ],
+        labelBuilder: (id) => id == 0
+            ? appLocalizations.managedScriptUnset
+            : scripts.get(id)?.label ?? appLocalizations.managedScriptUnset,
+        selectedOf: (_) => _state?.scriptId ?? 0,
+        onSelected: (id) => Navigator.of(sheetContext).pop(id),
       ),
     );
-    if (url == null || !mounted) {
+    if (choice == null || !mounted) {
       return;
     }
-    await ManagedScript.setSource(url);
+    await ManagedScript.setScript(choice == 0 ? null : choice);
     if (!mounted) {
       return;
     }
     unawaited(_load());
     _regenerate();
-  }
-
-  Future<void> _handleSync() async {
-    final appLocalizations = context.appLocalizations;
-    if (_state?.source == null) {
-      unawaited(_handleEditSource());
-      return;
-    }
-    final version = await globalState.loadingRun(
-      ManagedScript.sync,
-      tag: LoadingTag.scripts,
-      title: appLocalizations.managedScriptSync,
-    );
-    if (version == null || !mounted) {
-      return;
-    }
-    unawaited(_load());
-    _regenerate();
-    if (!mounted) {
-      return;
-    }
-    dialogs.showBanner(
-      appLocalizations.managedScriptSynced(version),
-      level: BannerLevel.success,
-    );
   }
 
   Future<void> _handleEdit() async {
-    final appLocalizations = context.appLocalizations;
-    final content = await ManagedScript.readContent();
+    final scriptId = _state?.scriptId;
+    final scripts = ref.read(scriptsProvider).value ?? const <Script>[];
+    final script = scripts.get(scriptId);
+    if (script == null) {
+      unawaited(_handlePickScript());
+      return;
+    }
+    final content = await script.content;
     if (!mounted) {
       return;
     }
@@ -117,18 +108,21 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
       BaseNavigator.push<EditorSaved>(
         context,
         EditorPage(
-          title: appLocalizations.managedMode,
+          title: script.label,
           language: Language.javaScript,
           load: () async =>
               CodeForgeDocument.fromText(content ?? managedScriptTemplate),
           onSave: (_, editorContent) async {
-            await ManagedScript.saveContent(await editorContent.readText());
+            final text = await editorContent.readText();
+            final saved = await ref
+                .read(scriptsActionProvider.notifier)
+                .save(script.label, text, id: script.id);
             if (!mounted) {
               return null;
             }
             unawaited(_load());
             _regenerate();
-            return const EditorSaved();
+            return saved ? const EditorSaved() : null;
           },
         ),
       ),
@@ -154,44 +148,21 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
     _regenerate();
   }
 
-  List<PopupMenuItem> _sourceMenuItems(ManagedScriptState state) {
-    final appLocalizations = context.appLocalizations;
-    final source = state.source;
-    return [
-      PopupMenuItem(
-        glyph: AppGlyphs.edit,
-        label: appLocalizations.edit,
-        onPressed: () => unawaited(_handleEditSource()),
-      ),
-      PopupMenuItem(
-        glyph: AppGlyphs.sync,
-        label: appLocalizations.sync,
-        onPressed: () => unawaited(_handleSync()),
-      ),
-      PopupMenuItem(
-        glyph: AppGlyphs.copy,
-        label: appLocalizations.copyLink,
-        onPressed: source == null
-            ? null
-            : () => unawaited(dialogs.copy(source)),
-      ),
-    ];
-  }
-
   Widget _buildScript(ManagedScriptState state) {
     final appLocalizations = context.appLocalizations;
+    final scripts = ref.watch(scriptsProvider).value ?? const <Script>[];
+    final selected = scripts.get(state.scriptId);
     return generateSection(
       title: appLocalizations.managedScript,
       items: [
-        ContextMenuRegion(
-          menuItems: _sourceMenuItems(state),
-          child: ListItem(
-            leading: const GlyphIcon(AppGlyphs.link),
-            title: Text(appLocalizations.managedScriptSource),
-            subtitle: Text(managedScriptLabelOf(context, state.source)),
-            trailing: const GlyphIcon(AppGlyphs.chevronForward),
-            onTap: _handleEditSource,
+        ListItem(
+          leading: const GlyphIcon(AppGlyphs.link),
+          title: Text(appLocalizations.managedScriptSource),
+          subtitle: Text(
+            selected?.label ?? appLocalizations.managedScriptUnset,
           ),
+          trailing: const GlyphIcon(AppGlyphs.chevronForward),
+          onTap: _handlePickScript,
         ),
         ListItem(
           leading: const GlyphIcon(AppGlyphs.code),
@@ -203,7 +174,7 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
           trailing: const GlyphIcon(AppGlyphs.chevronForward),
           onTap: _handleEdit,
         ),
-        if (state.hasContent || state.source != null)
+        if (state.scriptId != null || state.hasContent)
           ListItem(
             leading: const GlyphIcon(AppGlyphs.removeCircle),
             title: Text(appLocalizations.managedScriptRestore),
@@ -308,16 +279,16 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
     setState(() => _state = state);
   }
 
-  Widget _buildRow() {
+  Widget _buildRow(ManagedScriptState? state, List<Script> scripts) {
     final appLocalizations = context.appLocalizations;
-    final state = _state;
+    final selected = scripts.get(state?.scriptId);
     return ListItem(
       leading: const GlyphIcon(AppGlyphs.code),
       title: Text(appLocalizations.managedMode),
       subtitle: state == null
           ? null
           : Text(
-              managedScriptLabelOf(context, state.source),
+              selected?.label ?? appLocalizations.managedScriptUnset,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -326,6 +297,7 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
         await BaseNavigator.push<void>(context, const ManagedModeView());
         if (mounted) {
           ref.invalidate(managedOptionsProvider);
+          ref.invalidate(ruleSwitchesProvider);
           unawaited(_load());
         }
       },
@@ -335,12 +307,13 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final scripts = ref.watch(scriptsProvider).value ?? const <Script>[];
     final switches = ref.watch(ruleSwitchesProvider(widget.profileId)).value;
     return generateSection(
       title: appLocalizations.managedMode,
       footer: appLocalizations.managedModeDesc,
       items: [
-        _buildRow(),
+        _buildRow(_state, scripts),
         if (switches != null && switches.values.isNotEmpty)
           ListItem(
             title: Text(appLocalizations.ruleOptions),

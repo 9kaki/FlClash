@@ -27,6 +27,15 @@ Future<void> syncProfile(WidgetRef ref, Profile profile) async {
   );
 }
 
+const _infoGap = 4.0;
+
+const _memberGap = 2.0;
+
+double get _profileItemDetailHeight {
+  final measure = globalState.measure;
+  return measure.textHeight(AppTextStyle.footnote) + _infoGap;
+}
+
 double get _profileItemHeight {
   final measure = globalState.measure;
   return listRowExtent(
@@ -180,27 +189,15 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     super.dispose();
   }
 
-  /// A collapsed merge stands for its members until the merge is unfolded.
+  /// A collapsed merge stands for its members, even the one in use, which
+  /// stays inside the merge's own card.
   List<Profile> get _visibleProfiles {
-    final hidden = <int>{
-      for (final profile in widget.profiles)
-        if (profile.bundle?.collapsed == true &&
-            profile.id != _expandedBundleId)
-          for (final member in profile.bundleMembers) member.id,
-    };
+    final collapsed = widget.profiles.collapsedMemberIds;
     return [
       for (final profile in widget.profiles)
-        if (!hidden.contains(profile.id)) profile,
+        if (!collapsed.contains(profile.id)) profile,
     ];
   }
-
-  bool _bundleShowsActive(Profile profile) =>
-      profile.isBundle &&
-      profile.id != _expandedBundleId &&
-      profile.bundle?.collapsed == true &&
-      profile.bundleMembers.any(
-        (member) => member.id == widget.currentProfileId,
-      );
 
   bool _isMergedVisible(Profile profile) => widget.profiles.any(
     (item) =>
@@ -239,7 +236,13 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
       (profile) => profile.id == widget.currentProfileId,
     );
     if (index == -1) {
-      index = profiles.indexWhere(_bundleShowsActive);
+      index = profiles.indexWhere(
+        (profile) =>
+            profile.bundle?.collapsed == true &&
+            profile.bundleMembers.any(
+              (member) => member.id == widget.currentProfileId,
+            ),
+      );
     }
     if (index == -1) {
       return null;
@@ -291,52 +294,87 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
     }
   }
 
+  /// One column: the card itself, whose own body grows when a merge opens.
+  Widget _buildCell(List<Profile> rowProfiles, int index, double rowHeight) {
+    if (index >= rowProfiles.length) {
+      return const SizedBox.shrink();
+    }
+    final profile = rowProfiles[index];
+    final expanded = profile.id == _expandedBundleId;
+    final panel = profile.isBundle && (profile.bundle?.collapsed ?? false)
+        ? BundleMembers(
+            key: ValueKey('bundle_members_${profile.id}'),
+            profile: profile,
+            expanded: expanded,
+            currentProfileId: widget.currentProfileId,
+            onSelect: (profileId) {
+              ref.read(currentProfileIdProvider.notifier).value = profileId;
+            },
+          )
+        : null;
+    return ProfileItem(
+      key: ValueKey(profile.id),
+      profile: profile,
+      groupValue: widget.currentProfileId,
+      merged: _isMergedVisible(profile),
+      isExpanded: expanded,
+      headerHeight: rowHeight,
+      footer: panel,
+      onToggleExpand: () => _toggleExpand(profile.id),
+      onChanged: (profileId) {
+        ref.read(currentProfileIdProvider.notifier).value = profileId;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profiles = _visibleProfiles;
-    final children = SliverChildBuilderDelegate((context, index) {
-      final profile = profiles[index];
-      final bundleActive = _bundleShowsActive(profile);
-      return ProfileItem(
-        key: ValueKey(profile.id),
-        profile: profile,
-        groupValue: widget.currentProfileId,
-        bundleActive: bundleActive,
-        merged: _isMergedVisible(profile),
-        isExpanded: profile.id == _expandedBundleId,
-        onToggleExpand: profile.isBundle && (profile.bundle?.collapsed ?? false)
-            ? () => _toggleExpand(profile.id)
-            : null,
-        onChanged: (profileId) {
-          ref.read(currentProfileIdProvider.notifier).value = profileId;
-        },
-      );
-    }, childCount: profiles.length);
     final grid = WidthBuilder(
-      builder: (_, width) => ArrivalCacheExtentBuilder(
-        builder: (cacheExtent) => RefreshScrollView(
-          key: profilesStoreKey,
-          controller: _controller!,
-          bounces: !widget.picker,
-          label: context.appLocalizations.update,
-          refreshingLabel: context.appLocalizations.updatingProfiles,
-          onArmed: HapticFeedback.selectionClick,
-          onRefresh: widget.onRefresh,
-          refreshing: widget.refreshing,
-          padding: _padding,
-          scrollCacheExtent: cacheExtent,
-          semanticChildCount: profiles.length,
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: _columnsFor(width),
-              mainAxisSpacing: widget.spacing,
-              crossAxisSpacing: widget.spacing,
-              mainAxisExtent: _profileItemHeight,
-            ),
-            delegate: children,
+      builder: (_, width) {
+        final columns = _columnsFor(width);
+        final rows = (profiles.length + columns - 1) ~/ columns;
+        final children = SliverChildBuilderDelegate((context, row) {
+          final start = row * columns;
+          final end = start + columns > profiles.length
+              ? profiles.length
+              : start + columns;
+          final rowProfiles = profiles.sublist(start, end);
+          final rowHeight = rowProfiles.any((profile) => profile.isBundle)
+              ? _profileItemHeight + _profileItemDetailHeight
+              : _profileItemHeight;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: widget.spacing,
+                children: [
+                  for (var index = 0; index < columns; index++)
+                    Expanded(child: _buildCell(rowProfiles, index, rowHeight)),
+                ],
+              ),
+              if (row != rows - 1) SizedBox(height: widget.spacing),
+            ],
+          );
+        }, childCount: rows);
+        return ArrivalCacheExtentBuilder(
+          builder: (cacheExtent) => RefreshScrollView(
+            key: profilesStoreKey,
+            controller: _controller!,
+            bounces: !widget.picker,
+            label: context.appLocalizations.update,
+            refreshingLabel: context.appLocalizations.updatingProfiles,
+            onArmed: HapticFeedback.selectionClick,
+            onRefresh: widget.onRefresh,
+            refreshing: widget.refreshing,
+            padding: _padding,
+            scrollCacheExtent: cacheExtent,
+            semanticChildCount: profiles.length,
+            sliver: SliverList(delegate: children),
           ),
-        ),
-      ),
+        );
+      },
     );
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -362,20 +400,44 @@ class ProfileItem extends ConsumerWidget {
   final Profile profile;
   final int? groupValue;
   final void Function(int? value) onChanged;
-  final bool bundleActive;
-  final bool merged;
   final bool isExpanded;
   final VoidCallback? onToggleExpand;
+
+  /// Marks a card that a merge also uses, when the merge shows its members.
+  final bool merged;
+
+  /// Draws the row on the surface below it, as a merge lists its members.
+  final bool flat;
+
+  final ShapeDecoration? decoration;
+
+  final EdgeInsets? padding;
+
+  /// Draws a row inside a merge a little smaller than a card of its own.
+  final bool compact;
+
+  final double? headerHeight;
+  final Widget? footer;
+  final Widget? leading;
+
+  final double radius;
 
   const ProfileItem({
     super.key,
     required this.profile,
     required this.groupValue,
     required this.onChanged,
-    this.bundleActive = false,
-    this.merged = false,
     this.isExpanded = false,
     this.onToggleExpand,
+    this.merged = false,
+    this.flat = false,
+    this.compact = false,
+    this.decoration,
+    this.padding,
+    this.headerHeight,
+    this.footer,
+    this.leading,
+    this.radius = AppCorner.xl,
   });
 
   Future<void> _handleDeleteProfile(BuildContext context, WidgetRef ref) async {
@@ -424,14 +486,9 @@ class ProfileItem extends ConsumerWidget {
           ? '${(info.upload + info.download).traffic.show} / '
                 '${info.total.traffic.show}'
           : null;
-      final report = bundle.report;
-      final summary = report.proxies > 0
-          ? ' · ${appLocalizations.mergeProxiesCount(report.proxies)}'
-          : '';
       final text =
-          '${usage ?? appLocalizations.mergeMembersCount(bundle.members.length)}'
-          '$summary';
-      return merged ? '$text · ${appLocalizations.mergedBadge}' : text;
+          usage ?? appLocalizations.mergeMembersCount(bundle.members.length);
+      return merged ? _marked(context, text) : text;
     }
     final info = _subscriptionInfo;
     final String text;
@@ -445,10 +502,25 @@ class ProfileItem extends ConsumerWidget {
         ProfileType.custom => appLocalizations.custom,
       };
     }
-    return merged ? '$text · ${appLocalizations.mergedBadge}' : text;
+    return merged ? _marked(context, text) : text;
   }
 
-  Widget _buildTrailing(BuildContext context, {required bool isUpdating}) {
+  String _marked(BuildContext context, String text) =>
+      '$text · ${context.appLocalizations.mergedBadge}';
+
+  String? _detail(BuildContext context) {
+    final bundle = profile.bundle;
+    final report = bundle?.report;
+    if (bundle == null || report == null || report.proxies <= 0) {
+      return null;
+    }
+    return context.appLocalizations.mergeSummary(
+      bundle.members.length,
+      report.proxies,
+    );
+  }
+
+  Widget _buildUpdateTime(BuildContext context, {required bool isUpdating}) {
     return AnimatedSwitcher(
       duration: context.motionDuration(commonDuration),
       layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -464,6 +536,35 @@ class ProfileItem extends ConsumerWidget {
               compact: true,
             ),
     );
+  }
+
+  Widget _buildTrailing(BuildContext context, {required bool isUpdating}) {
+    if (profile.isBundle && (profile.bundle?.collapsed ?? false)) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          AnimatedRotation(
+            turns: isExpanded ? 0.5 : 0,
+            duration: context.motionDuration(const Duration(milliseconds: 250)),
+            curve: Curves.easeOutBack,
+            child: IconButton(
+              onPressed: onToggleExpand,
+              iconSize: 18,
+              padding: EdgeInsets.zero,
+              style: const ButtonStyle(
+                minimumSize: Size.square(28),
+                tapTargetSize: TapTargetSize.shrinkWrap,
+              ),
+              tooltip: context.appLocalizations.mergeExpand,
+              icon: const GlyphIcon(AppGlyphs.chevronDown, size: 18),
+            ),
+          ),
+          _buildUpdateTime(context, isUpdating: isUpdating),
+        ],
+      );
+    }
+    return _buildUpdateTime(context, isUpdating: isUpdating);
   }
 
   Future<void> _handleCopyLink(BuildContext context) async {
@@ -628,20 +729,26 @@ class ProfileItem extends ConsumerWidget {
     ];
   }
 
-  Widget? _buildExpandButton(BuildContext context) {
-    if (!profile.isBundle || onToggleExpand == null) {
-      return null;
-    }
-    final appLocalizations = context.appLocalizations;
-    return IconButton(
-      onPressed: onToggleExpand,
-      tooltip: isExpanded
-          ? appLocalizations.mergeCollapseMembers
-          : appLocalizations.mergeExpand,
-      icon: AnimatedRotation(
-        turns: isExpanded ? 0.5 : 0,
-        duration: context.motionDuration(const Duration(milliseconds: 200)),
-        child: const GlyphIcon(AppGlyphs.chevronDown, size: 18),
+  Widget _buildFlat(Widget row) {
+    final decoration = this.decoration;
+    final shape = decoration?.shape;
+    return PressSurface(
+      fill: decoration?.color ?? Colors.transparent,
+      shape: shape is OutlinedBorder ? shape : AppShape.all(AppCorner.none),
+      onPressed: () => onChanged(profile.id),
+      child: row,
+    );
+  }
+
+  Widget _buildHeader(Widget row, List<PopupMenuItem>? menuItems) {
+    final height = headerHeight;
+    return ContextMenuRegion(
+      menuBuilder: menuItems == null ? null : (_) => menuItems,
+      child: PressSurface(
+        fill: Colors.transparent,
+        shape: AppShape.all(radius),
+        onPressed: () => onChanged(profile.id),
+        child: height == null ? row : SizedBox(height: height, child: row),
       ),
     );
   }
@@ -650,43 +757,270 @@ class ProfileItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
-    final isSelected = profile.id == groupValue || bundleActive;
-    final expand = _buildExpandButton(context);
-    return ContextMenuRegion(
-      menuBuilder: isUpdating ? null : (context) => _menuItems(context, ref),
-      child: Card(
-        enterActionsOnRight: true,
-        radius: AppCorner.xl,
-        isSelected: isSelected,
-        onPressed: () {
-          onChanged(profile.id);
-        },
-        child: ListItem(
-          key: Key(profile.id.toString()),
-          minTileHeight: _profileItemHeight,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              ?expand,
-              if (profile.type == ProfileType.custom)
-                _GroupsCountChip(profileId: profile.id)
-              else
-                _buildTrailing(context, isUpdating: isUpdating),
-              if (isSelected) const SelectionBadge(size: 24),
-            ],
-          ),
-          title: ChipTitle(
-            title: profile.realLabel,
-            expire: subscriptionInfo?.expireDate,
-            permanent: !profile.isBundle && (subscriptionInfo?.total ?? 0) > 0,
-            style: AppTextStyle.headline.of(context),
-          ),
-          subtitle: Text(
-            _subtitle(context),
+    final isSelected = profile.id == groupValue;
+    final row = ListItem(
+      key: Key(profile.id.toString()),
+      leading: leading,
+      minTileHeight: flat ? 0 : _profileItemHeight,
+      minVerticalPadding: flat ? 0 : listRowVerticalPadding,
+      padding: padding ?? const EdgeInsets.symmetric(horizontal: 16),
+      onTap: null,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (profile.type == ProfileType.custom)
+            _GroupsCountChip(profileId: profile.id)
+          else
+            _buildTrailing(context, isUpdating: isUpdating),
+          if (isSelected) const SelectionBadge(size: 24),
+        ],
+      ),
+      title: _ProfileCardTitle(
+        profile: profile,
+        expire: subscriptionInfo?.expireDate,
+        permanent: (subscriptionInfo?.total ?? 0) > 0,
+        subtitle: _subtitle(context),
+        detail: _detail(context),
+        compact: compact,
+      ),
+    );
+    final menuItems = isUpdating ? null : _menuItems(context, ref);
+    if (flat) {
+      return ContextMenuRegion(
+        menuBuilder: menuItems == null ? null : (_) => menuItems,
+        child: _buildFlat(row),
+      );
+    }
+    return Card(
+      enterActionsOnRight: true,
+      radius: radius,
+      isSelected: isSelected,
+      inert: true,
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: AppShape.all(radius)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [_buildHeader(row, menuItems), ?footer],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileCardTitle extends StatelessWidget {
+  const _ProfileCardTitle({
+    required this.profile,
+    required this.expire,
+    required this.permanent,
+    required this.subtitle,
+    this.detail,
+    this.compact = false,
+  });
+
+  final Profile profile;
+  final DateTime? expire;
+  final bool permanent;
+  final String subtitle;
+  final String? detail;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChipTitle(
+          title: profile.realLabel,
+          expire: expire,
+          permanent: permanent,
+          alwaysShowExpire: true,
+          expireStyle: compact
+              ? AppTextStyle.caption2.of(context, emphasized: true)
+              : null,
+          style: compact
+              ? AppTextStyle.custom(
+                  context,
+                  size: AppTextStyle.headline.size - 2.5,
+                  leading: AppTextStyle.headline.leading - 3,
+                  weight: FontWeight.w600,
+                )
+              : AppTextStyle.headline.of(context),
+        ),
+        SizedBox(height: compact ? _memberGap : _infoGap),
+        Text(
+          subtitle,
+          style: AppTextStyle.footnote.of(context).toLighter,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (detail case final detail?) ...[
+          const SizedBox(height: _infoGap),
+          Text(
+            detail,
             style: AppTextStyle.footnote.of(context).toLighter,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The subscriptions a merge folds away, drawn inside the merge's own card.
+class BundleMembers extends ConsumerStatefulWidget {
+  const BundleMembers({
+    super.key,
+    required this.profile,
+    required this.expanded,
+    required this.currentProfileId,
+    required this.onSelect,
+  });
+
+  final Profile profile;
+  final bool expanded;
+  final int? currentProfileId;
+  final ValueChanged<int> onSelect;
+
+  @override
+  ConsumerState<BundleMembers> createState() => _BundleMembersState();
+}
+
+class _BundleMembersState extends ConsumerState<BundleMembers>
+    with SingleTickerProviderStateMixin {
+  static const _duration = Duration(milliseconds: 260);
+
+  bool get _panelShown =>
+      widget.expanded ||
+      widget.profile.bundleMembers.any(
+        (member) => member.id == widget.currentProfileId,
+      );
+
+  /// The rows the last frame drew. Folding away keeps them, so the card only
+  /// ever shrinks from what it showed rather than jumping to the full list.
+  List<int> _shownIds = const [];
+
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: _duration,
+    value: _panelShown ? 1 : 0,
+  );
+
+  late final _size = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+
+  late final _fade = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.25, 1, curve: Curves.easeOut),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addStatusListener((_) => setState(() {}));
+  }
+
+  @override
+  void didUpdateWidget(BundleMembers oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_panelShown) {
+      if (!_controller.isCompleted) {
+        _controller.duration = context.motionDuration(_duration);
+        _controller.forward();
+      }
+      return;
+    }
+    if (!_controller.isDismissed) {
+      _controller.duration = context.motionDuration(_duration);
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _size.dispose();
+    _fade.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _buildMember(BuildContext context, Profile profile) {
+    final colorScheme = context.colorScheme;
+    return ProfileItem(
+      key: ValueKey('bundle_member_${profile.id}'),
+      profile: profile,
+      groupValue: widget.currentProfileId,
+      flat: true,
+      compact: true,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: ShapeDecoration(
+        color: colorScheme.brightness == Brightness.dark
+            ? SurfaceLevel.block.colorOf(colorScheme)
+            : colorScheme.surfaceContainerLow,
+        shape: AppShape.all(AppCorner.xl),
+      ),
+      onChanged: (profileId) {
+        if (profileId != null) {
+          widget.onSelect(profileId);
+        }
+      },
+    );
+  }
+
+  List<int> _idsToShow(List<Profile> members) {
+    if (widget.expanded) {
+      return [for (final member in members) member.id];
+    }
+    final active = widget.currentProfileId;
+    if (members.any((member) => member.id == active)) {
+      return [active!];
+    }
+    return _controller.isDismissed ? const [] : _shownIds;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profiles = ref.watch(profilesProvider);
+    final members = [
+      for (final member in widget.profile.bundleMembers)
+        ?profiles.getProfile(member.id),
+    ];
+    if (members.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final ids = _idsToShow(members);
+    _shownIds = ids;
+    if (ids.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final visible = [
+      for (final member in members)
+        if (ids.contains(member.id)) member,
+    ];
+    return SizeTransition(
+      sizeFactor: _size,
+      alignment: Alignment.topCenter,
+      child: FadeTransition(
+        opacity: _fade,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+          child: AnimatedSize(
+            duration: context.motionDuration(_duration),
+            curve: Curves.fastOutSlowIn,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                for (final member in visible) _buildMember(context, member),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,11 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/file.dart';
 import 'package:fl_clash/common/path.dart';
-import 'package:fl_clash/common/print.dart';
-import 'package:fl_clash/common/request.dart';
 import 'package:path/path.dart';
 
 /// The template the editor starts from when the managed script is empty.
@@ -23,9 +20,9 @@ function main(config) {
 }
 ''';
 
-/// Where a managed script came from, and what it declares.
+/// Which script resource a merge runs, and what it declares.
 typedef ManagedScriptState = ({
-  String? source,
+  int? scriptId,
   bool hasContent,
   String? version,
   DateTime? updatedAt,
@@ -46,7 +43,7 @@ class ManagedScript {
     return join(home, 'managed');
   }
 
-  static Future<File> _scriptFile() async {
+  static Future<File> _legacyFile() async {
     return File(join(await _directory(), 'script.js'));
   }
 
@@ -73,21 +70,20 @@ class ManagedScript {
     await file.safeWriteAsString(json.encode(settings));
   }
 
-  static Future<String?> source() async {
-    final value = (await _settings())['source'];
-    if (value is! String || value.trim().isEmpty) {
-      return null;
+  static Future<int?> scriptId() async {
+    final value = (await _settings())['scriptId'];
+    if (value is int) {
+      return value;
     }
-    return value.trim();
+    return value is num ? value.toInt() : null;
   }
 
-  static Future<void> setSource(String? url) async {
+  static Future<void> setScript(int? id) async {
     final settings = await _settings();
-    final value = url?.trim();
-    if (value == null || value.isEmpty) {
-      settings.remove('source');
+    if (id == null) {
+      settings.remove('scriptId');
     } else {
-      settings['source'] = value;
+      settings['scriptId'] = id;
     }
     await _writeSettings(settings);
   }
@@ -111,17 +107,16 @@ class ManagedScript {
     await _writeSettings(settings);
   }
 
-  static Future<DateTime?> updatedAt() async {
-    final value = (await _settings())['updatedAt'];
-    return value is String ? DateTime.tryParse(value) : null;
-  }
-
   static String? versionOf(String content) =>
       _versionPattern.firstMatch(content)?.group(1);
 
   static Future<String?> readContent() async {
     try {
-      final file = await _scriptFile();
+      final id = await scriptId();
+      if (id == null) {
+        return null;
+      }
+      final file = File(await appPath.getScriptPath(id.toString()));
       if (!await file.exists()) {
         return null;
       }
@@ -133,83 +128,47 @@ class ManagedScript {
   }
 
   /// Whether a merge should run a script at all.
-  static Future<bool> get isEnabled async =>
-      await source() != null || await readContent() != null;
+  static Future<bool> get isEnabled async => await readContent() != null;
 
   static Future<ManagedScriptState> state() async {
     try {
+      final id = await scriptId();
       final content = await readContent();
+      DateTime? updatedAt;
+      if (id != null) {
+        final file = File(await appPath.getScriptPath(id.toString()));
+        if (await file.exists()) {
+          updatedAt = await file.lastModified();
+        }
+      }
       return (
-        source: await source(),
+        scriptId: id,
         hasContent: content != null,
         version: content == null ? null : versionOf(content),
-        updatedAt: await updatedAt(),
+        updatedAt: updatedAt,
       );
     } catch (_) {
-      return (source: null, hasContent: false, version: null, updatedAt: null);
+      return (
+        scriptId: null,
+        hasContent: false,
+        version: null,
+        updatedAt: null,
+      );
     }
-  }
-
-  static Future<void> saveContent(String content) async {
-    final file = await _scriptFile();
-    await file.parent.create(recursive: true);
-    await file.safeWriteAsString(content);
-    final settings = await _settings();
-    settings['updatedAt'] = DateTime.now().toIso8601String();
-    await _writeSettings(settings);
   }
 
   static Future<void> restore() async {
-    final file = await _scriptFile();
-    if (await file.exists()) {
-      await file.safeDelete();
+    final legacy = await _legacyFile();
+    if (await legacy.exists()) {
+      await legacy.safeDelete();
     }
     final settings = await _settings();
+    settings.remove('scriptId');
     settings.remove('source');
     settings.remove('updatedAt');
     await _writeSettings(settings);
   }
 
-  /// Downloads the source and keeps it, so a merge runs offline afterwards.
-  static Future<String> sync() async {
-    final url = await source();
-    if (url == null) {
-      throw const MessageException('no managed script source');
-    }
-    final response = await request.getTextResponseForUrl(url);
-    final content = response.data;
-    if (content is! String || !content.contains('function main')) {
-      throw const MessageException('the source is not a script');
-    }
-    await saveContent(content);
-    return versionOf(content) ?? '';
-  }
-
-  /// What a merge runs: the local copy, else the source, else nothing.
-  static Future<String?> content() async {
-    try {
-      return await _content();
-    } catch (error) {
-      commonPrint.log('managed script could not load: $error');
-      return null;
-    }
-  }
-
-  static Future<String?> _content() async {
-    final local = await readContent();
-    if (local != null) {
-      return local;
-    }
-    final url = await source();
-    if (url == null) {
-      return null;
-    }
-    final response = await request.getTextResponseForUrl(url);
-    final content = response.data;
-    if (content is! String || !content.contains('function main')) {
-      return null;
-    }
-    await saveContent(content);
-    return content;
-  }
+  /// What a merge runs: the chosen script resource's content, else nothing.
+  static Future<String?> content() => readContent();
 }
