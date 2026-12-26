@@ -57,22 +57,7 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
       builder: (sheetContext) => SelectionSheet<int>(
         title: appLocalizations.managedScriptSource,
         sections: [
-          SelectionSection(
-            items: [0, for (final script in scripts) script.id],
-            subtitleBuilder: (context, id) {
-              if (id == 0) {
-                return null;
-              }
-              final script = scripts.get(id);
-              if (script == null) {
-                return null;
-              }
-              return switch (script.url) {
-                final url? => url.urlFileName,
-                null => appLocalizations.local,
-              };
-            },
-          ),
+          SelectionSection(items: [0, for (final script in scripts) script.id]),
         ],
         labelBuilder: (id) => id == 0
             ? appLocalizations.managedScriptUnset
@@ -194,6 +179,7 @@ class _ManagedModeViewState extends ConsumerState<ManagedModeView> {
       title: appLocalizations.managedScriptOptions,
       items: [
         ListItem(
+          leading: const GlyphIcon(AppGlyphs.toggleOn),
           title: Text(appLocalizations.ruleOptions),
           subtitle: Text(
             appLocalizations.managedScriptOptionsCount(options.length),
@@ -316,6 +302,7 @@ class _ManagedScriptSectionState extends ConsumerState<ManagedScriptSection> {
         _buildRow(_state, scripts),
         if (switches != null && switches.values.isNotEmpty)
           ListItem(
+            leading: const GlyphIcon(AppGlyphs.toggleOn),
             title: Text(appLocalizations.ruleOptions),
             subtitle: Text(
               appLocalizations.managedScriptOptionsCount(

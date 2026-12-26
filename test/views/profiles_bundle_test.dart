@@ -114,6 +114,22 @@ void main() {
     expect(tester.takeException(), null);
   });
 
+  testWidgets('the expand button answers a badge sized tap', (tester) async {
+    setUpProfiles(tester, [
+      _url(1, '机场甲'),
+      _bundle(const [BundleMember(id: 1)]),
+    ]);
+
+    await pumpProfiles(tester);
+
+    final expand = find.byTooltip(currentAppLocalizations.mergeExpand);
+    expect(tester.getSize(expand), const Size(24, 24));
+    await tester.tapAt(tester.getCenter(expand) + const Offset(10, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('机场甲'), findsOne);
+    expect(tester.takeException(), null);
+  });
+
   testWidgets('a phone keeps the merge card on one line', (tester) async {
     setUpProfiles(tester, [
       _url(1, '机场甲'),
