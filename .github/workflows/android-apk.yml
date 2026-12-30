@@ -92,7 +92,7 @@ jobs:
             fi
             echo "::warning::${missing[*]} resolve to empty strings. This run ships a .dev package id and cannot upgrade an earlier install."
           else
-            echo "Signed build: the apk carries com.follow.myclash (a pre build com.follow.myclash.pre) and can upgrade that package's earlier install."
+            echo "Signed build: the apk carries com.follow.myclash and can upgrade that package's earlier install."
           fi
 
       - name: Setup Android signing
@@ -227,11 +227,8 @@ jobs:
           echo "**apk sha256:** \`$apk_sha\`" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$SIGNED" == 'true' ]]; then
             expected="com.follow.myclash"
-            if [[ "$APP_ENV" != 'stable' ]]; then
-              expected="$expected.pre"
-            fi
             if [[ "$package" != "$expected" ]]; then
-              echo "::error::Signed $APP_ENV build shipped $package instead of $expected. Check the signing files and APP_ENV define."
+              echo "::error::Signed $APP_ENV build shipped $package instead of $expected. Check the signing files."
               exit 1
             fi
           else

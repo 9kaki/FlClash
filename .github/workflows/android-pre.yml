@@ -56,7 +56,7 @@ jobs:
             echo "::error::${missing[*]} resolve to empty strings. Add them under Settings -> Secrets and variables -> Actions -> Repository secrets."
             exit 1
           fi
-          echo "Signed build: the apk carries com.follow.myclash.pre."
+          echo "Signed build: the apk carries com.follow.myclash."
 
       - name: Setup Android signing
         env:
@@ -145,7 +145,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
           echo "APP_ENV=pre" >> "$GITHUB_ENV"
-          dart tool/package.dart android --env pre -v
+          dart tool/package.dart android --env pre --arch arm64 -v
 
       - name: Verify package id
         id: package
@@ -174,8 +174,8 @@ jobs:
           echo "**Package id:** \`$package\`" >> "$GITHUB_STEP_SUMMARY"
           echo "**Download:** \`$artifact.zip\`, holding \`$apk_name\`" >> "$GITHUB_STEP_SUMMARY"
           echo "**apk sha256:** \`$apk_sha\`" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$package" != *.pre ]]; then
-            echo "::error::Expected a package id ending in .pre, got $package. The APP_ENV=$APP_ENV dart define did not reach Gradle."
+          if [[ "$package" != "com.follow.myclash" ]]; then
+            echo "::error::Expected a package id of com.follow.myclash, got $package. Check the signing files."
             exit 1
           fi
 
