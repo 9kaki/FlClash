@@ -190,6 +190,25 @@ void main() {
       expect(calls.single.script, contains('Compatible_With_Bettbox'));
     });
 
+    test('reads group tables the script declares under any name', () async {
+      answerWith(envelope());
+
+      await extractRuleOptions(
+        'const functionalGroupConfigs = [{ name: "YouTube" }];\n'
+        'const nodeGroupConfigs = [];\n'
+        'const ruleOptionsEnable = { YouTube: true };',
+      );
+
+      expect(
+        calls.single.script,
+        contains('if (typeof functionalGroupConfigs !== "undefined")'),
+      );
+      expect(
+        calls.single.script,
+        contains('if (typeof nodeGroupConfigs !== "undefined")'),
+      );
+    });
+
     test('reports why a script could not be asked', () async {
       scriptEvaluator =
           ({required String script, required String config}) async {

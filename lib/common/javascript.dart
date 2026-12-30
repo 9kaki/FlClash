@@ -37,10 +37,39 @@ String scriptWithRuleOptions(String script, Map<String, bool> options) {
       '})();\n';
 }
 
+const _knownIconSources = [
+  'serviceConfigs',
+  'functionalGroupConfigs',
+  'baseGroups',
+  'baseGroupConfigs',
+  'nodeGroupDefinitions',
+  'nodeGroupConfigs',
+  'regionDefinitions',
+  'rateRegionDefinitions',
+  'allRegionDefinitions',
+  'proxyGroups',
+];
+
+final _arrayDeclaration = RegExp(
+  r'(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\[',
+);
+
+List<String> _iconSourceNames(String script) {
+  final names = <String>{..._knownIconSources};
+  for (final match in _arrayDeclaration.allMatches(script)) {
+    names.add(match.group(1)!);
+  }
+  return names.toList(growable: false);
+}
+
 /// Replaces `main` so the probe finds it whether the script declared it with
 /// `function main` or with `const main = () => {}`. The result is a valid
 /// config whose group name carries the switches the Core can read back.
 String _ruleOptionsProbe(String script) {
+  final sources = StringBuffer();
+  for (final name in _iconSourceNames(script)) {
+    sources.write('  if (typeof $name !== "undefined") sources.push($name);\n');
+  }
   return '(function () {\n'
       '$script\n'
       ';globalThis.main = function () {\n'
@@ -50,24 +79,21 @@ String _ruleOptionsProbe(String script) {
       '  var icons = {};\n'
       '  var groups = [];\n'
       '  var sources = [];\n'
-      '  if (typeof serviceConfigs !== "undefined") '
-      'sources.push(serviceConfigs);\n'
-      '  if (typeof baseGroups !== "undefined") sources.push(baseGroups);\n'
-      '  if (typeof regionDefinitions !== "undefined") '
-      'sources.push(regionDefinitions);\n'
-      '  if (typeof rateRegionDefinitions !== "undefined") '
-      'sources.push(rateRegionDefinitions);\n'
-      '  if (typeof allRegionDefinitions !== "undefined") '
-      'sources.push(allRegionDefinitions);\n'
-      '  if (typeof proxyGroups !== "undefined") sources.push(proxyGroups);\n'
+      '$sources'
       '  function collect(list) {\n'
       '    if (!Array.isArray(list)) return;\n'
       '    for (var i = 0; i < list.length; i++) {\n'
       '      var item = list[i];\n'
       '      if (!item || typeof item !== "object" || '
       'typeof item.name !== "string" || !item.name) continue;\n'
-      '      var mark = item.icon || item.flag || item.emoji;\n'
-      '      if (typeof mark === "string" && mark) icons[item.name] = mark;\n'
+      '      var mark = "";\n'
+      '      if (typeof item.icon === "string" && item.icon) '
+      'mark = item.icon;\n'
+      '      else if (typeof item.flag === "string" && item.flag) '
+      'mark = item.flag;\n'
+      '      else if (typeof item.emoji === "string" && item.emoji) '
+      'mark = item.emoji;\n'
+      '      if (mark && !icons[item.name]) icons[item.name] = mark;\n'
       '    }\n'
       '  }\n'
       '  for (var s = 0; s < sources.length; s++) collect(sources[s]);\n'
