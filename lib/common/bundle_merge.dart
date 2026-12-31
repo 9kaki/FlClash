@@ -498,10 +498,11 @@ List<String> _strings(Object? value) {
 
 String _string(Object? value) => value is String ? value : '';
 
-/// How many proxies a member's own config holds, before the merge renames or
-/// drops any of them.
+/// How many real proxies a member's own config holds, before the merge renames
+/// or drops any of them. Placeholder entries such as DIRECT or REJECT are not
+/// nodes.
 int bundleProxyCount(Map<String, dynamic> config) =>
-    _list(config['proxies']).whereType<Map>().length;
+    _maps(config['proxies']).where((proxy) => !_isGeneratedProxy(proxy)).length;
 
 /// The leading run of a subscription's label, which its proxies are marked
 /// with: one or two Han characters, or the whole alphanumeric run before them.

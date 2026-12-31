@@ -232,5 +232,20 @@ void main() {
       );
       expect(bundleProxyCount(const {}), 0);
     });
+
+    test('leaves out the DIRECT and REJECT placeholders', () {
+      expect(
+        bundleProxyCount({
+          'proxies': [
+            _proxy('A'),
+            _proxy('B'),
+            {'name': 'DIRECT', 'type': 'direct'},
+            {'name': 'REJECT', 'type': 'reject'},
+            {'name': 'rematch', 'type': 'rematch'},
+          ],
+        }),
+        2,
+      );
+    });
   });
 }
