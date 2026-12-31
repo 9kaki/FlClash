@@ -222,6 +222,28 @@ void main() {
     });
   });
 
+  group('bundleDisplayCounts', () {
+    test('adds up the stored subscriptions while the filter is off', () {
+      final display = bundleDisplayCounts(
+        filterNonRegion: false,
+        sourceCounts: const [56, 31, 24],
+        mergedCounts: const [53, 27, 22],
+      );
+      expect(display.memberCounts, [56, 31, 24]);
+      expect(display.total, 111);
+    });
+
+    test('follows the merged config while the filter is on', () {
+      final display = bundleDisplayCounts(
+        filterNonRegion: true,
+        sourceCounts: const [56, 31, 24],
+        mergedCounts: const [53, 27, 22],
+      );
+      expect(display.memberCounts, [53, 27, 22]);
+      expect(display.total, 102);
+    });
+  });
+
   group('bundleProxyCount', () {
     test('counts only proxy maps', () {
       expect(

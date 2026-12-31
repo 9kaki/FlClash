@@ -4,7 +4,7 @@ part of '../action.dart';
 class BundlesAction extends _$BundlesAction {
   final _debouncer = Debouncer();
   final _pending = <int>{};
-  final _running = <int>{};
+  final _queued = <int, Future<void>>{};
 
   CoreController get _core => ref.read(coreHandlerProvider);
 
@@ -26,11 +26,34 @@ class BundlesAction extends _$BundlesAction {
     return ref.read(profilesProvider).getProfile(profile.id) ?? profile;
   }
 
-  /// Merges the members into the bundle's own config file.
-  Future<void> generateBundle(int id, {bool refresh = false}) async {
-    if (!_running.add(id)) {
-      return;
+  /// Merges the members into the bundle's own config file. Requests for the
+  /// same bundle wait for the one before, so a switch flipped mid-merge still
+  /// runs with the newest options.
+  Future<void> generateBundle(int id, {bool refresh = false}) {
+    final previous = _queued[id];
+    final current = _after(
+      previous,
+      () => _generateBundle(id, refresh: refresh),
+    );
+    _queued[id] = current;
+    unawaited(
+      current.then<void>((_) {}, onError: (_) {}).whenComplete(() {
+        if (identical(_queued[id], current)) {
+          _queued.remove(id);
+        }
+      }),
+    );
+    return current;
+  }
+
+  Future<void> _after(Future<void>? previous, Future<void> Function() run) {
+    if (previous == null) {
+      return run();
     }
+    return previous.then<void>((_) => run(), onError: (_) => run());
+  }
+
+  Future<void> _generateBundle(int id, {bool refresh = false}) async {
     final updatingKeys = ref.read(updatingKeysProvider.notifier);
     final key =
         ref.read(profilesProvider).getProfile(id)?.updatingKey ?? 'profile_$id';
@@ -39,7 +62,6 @@ class BundlesAction extends _$BundlesAction {
       await _generate(id, refresh: refresh);
     } finally {
       updatingKeys.stop(key, operation);
-      _running.remove(id);
     }
   }
 
@@ -66,7 +88,12 @@ class BundlesAction extends _$BundlesAction {
         continue;
       }
       try {
-        final memberConfig = await _memberConfig(target, script, options);
+        final memberConfig = await _memberConfig(
+          target,
+          script,
+          options,
+          filterNonRegion: filterNonRegion,
+        );
         rawCounts[member.id] = memberConfig.proxies;
         inputs.add((
           prefix: member.prefix ?? bundlePrefixOf(target.realLabel),
@@ -84,12 +111,20 @@ class BundlesAction extends _$BundlesAction {
       );
     }
     final result = mergeBundleConfigs(inputs);
+    final display = bundleDisplayCounts(
+      filterNonRegion: filterNonRegion,
+      sourceCounts: [for (final id in memberIds) rawCounts[id] ?? 0],
+      mergedCounts: result.memberCounts,
+    );
     final counts = <int, int>{
       for (var index = 0; index < memberIds.length; index++)
-        memberIds[index]: filterNonRegion
-            ? result.memberCounts[index]
-            : rawCounts[memberIds[index]] ?? 0,
+        memberIds[index]: display.memberCounts[index],
     };
+    final report = BundleReport(
+      proxies: display.total,
+      duplicates: result.report.duplicates,
+      groups: result.report.groups,
+    );
     final yaml = await encodeYamlTask(result.config);
     final issue = await _core.validateConfigWithData(utf8.encode(yaml));
     if (issue != null) {
@@ -112,7 +147,7 @@ class BundlesAction extends _$BundlesAction {
             lastUpdateDate: DateTime.now(),
             subscriptionInfo: _usageOf(latest.bundleMembers),
             bundle: item.bundle?.copyWith(
-              report: result.report,
+              report: report,
               failures: failures,
               members: [
                 for (final member
@@ -134,18 +169,23 @@ class BundlesAction extends _$BundlesAction {
   Future<({Map<String, dynamic> config, int proxies})> _memberConfig(
     Profile profile,
     String? script,
-    Map<String, bool> options,
-  ) async {
+    Map<String, bool> options, {
+    required bool filterNonRegion,
+  }) async {
     final scriptId = profile.scriptId;
     final memberScript = scriptId == null
         ? null
         : await database.scriptsDao.get(scriptId).getSingleOrNull();
+    final memberOptions = <String, bool>{...?memberScript?.customOptions};
+    if (script != null && !filterNonRegion) {
+      memberOptions['过滤非地区节点'] = false;
+    }
     final recipe = await sourceRecipeOf(
       profileId: profile.id,
       type: profile.type,
       trustInbounds: profile.trustInbounds,
       scriptId: scriptId,
-      customOptions: memberScript?.customOptions ?? const {},
+      customOptions: memberOptions,
       disabledGroups: scriptId == null
           ? profile.disabledGroups
           : const <String>{},
@@ -302,6 +342,19 @@ class BundlesAction extends _$BundlesAction {
     ];
     if (ids.isNotEmpty) {
       scheduleGenerate(ids);
+    }
+  }
+
+  Future<void> regenerateAll() async {
+    for (final profile in ref.read(profilesProvider)) {
+      if (!profile.isBundle) {
+        continue;
+      }
+      try {
+        await generateBundle(profile.id);
+      } catch (error) {
+        commonPrint.log('bundle ${profile.id} did not regenerate: $error');
+      }
     }
   }
 

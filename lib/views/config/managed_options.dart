@@ -142,7 +142,7 @@ class _ManagedOptionsViewState extends ConsumerState<ManagedOptionsView> {
           await ManagedScript.setOptions(next);
           ref.invalidate(managedOptionsProvider);
           ref.invalidate(ruleSwitchesProvider);
-          ref.read(bundlesActionProvider.notifier).generateAll();
+          await ref.read(bundlesActionProvider.notifier).regenerateAll();
         case ScriptRuleSwitches():
           final failure = await _validateScript(
             switches.profileId,

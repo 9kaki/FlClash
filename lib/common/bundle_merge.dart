@@ -504,6 +504,21 @@ String _string(Object? value) => value is String ? value : '';
 int bundleProxyCount(Map<String, dynamic> config) =>
     _maps(config['proxies']).where((proxy) => !_isGeneratedProxy(proxy)).length;
 
+/// What each member and the merge report show: the stored subscriptions' real
+/// node counts while the non-region filter is off, the merged config's real
+/// node counts per member while it is on.
+({List<int> memberCounts, int total}) bundleDisplayCounts({
+  required bool filterNonRegion,
+  required List<int> sourceCounts,
+  required List<int> mergedCounts,
+}) {
+  final counts = filterNonRegion ? mergedCounts : sourceCounts;
+  return (
+    memberCounts: List<int>.of(counts),
+    total: counts.fold<int>(0, (sum, count) => sum + count),
+  );
+}
+
 /// The leading run of a subscription's label, which its proxies are marked
 /// with: one or two Han characters, or the whole alphanumeric run before them.
 String bundlePrefixOf(String label) {
