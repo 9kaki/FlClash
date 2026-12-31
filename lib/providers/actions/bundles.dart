@@ -168,7 +168,8 @@ class BundlesAction extends _$BundlesAction {
       throw const MessageException('the profile is not a configuration');
     }
     var config = Map<String, dynamic>.from(decoded);
-    final proxies = bundleProxyCount(config);
+    final proxies =
+        await _sourceProxyCount(profile) ?? bundleProxyCount(config);
     if (script == null) {
       return (config: config, proxies: proxies);
     }
@@ -183,6 +184,23 @@ class BundlesAction extends _$BundlesAction {
       commonPrint.log('hosted script skipped for ${profile.realLabel}: $error');
     }
     return (config: config, proxies: proxies);
+  }
+
+  Future<int?> _sourceProxyCount(Profile profile) async {
+    try {
+      final path = await appPath.getProfilePath('${profile.id}');
+      final source = await readTextFileTask(path);
+      if (source == null) {
+        return null;
+      }
+      final decoded = await decodeYamlTask(source);
+      if (decoded is! Map) {
+        return null;
+      }
+      return bundleProxyCount(Map<String, dynamic>.from(decoded));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> _filterNonRegionEnabled(
