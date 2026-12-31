@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -11,28 +11,18 @@ import 'package:fl_clash/views/profiles/preview.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/views/proxies/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
-import 'package:yaml/yaml.dart';
 
 const _statSpacing = 8.0;
 
-Future<void> syncProfile(WidgetRef ref, Profile profile) async {
-  await globalState.loadingRun(() async {
-    await ref
-        .read(profilesActionProvider.notifier)
-        .updateProfile(profile, showLoading: true);
-  }, tag: LoadingTag.profiles);
-}
-
 void showProfileDetailSheet(BuildContext context) {
-  showSheet<void>(context: context, builder: (_) => const ProfileDetailSheet());
+  showNestedSheet<void>(context, builder: (_) => const ProfileDetailSheet());
 }
 
 void showProfilesSheet(BuildContext context) {
-  showSheet<void>(
-    context: context,
+  showNestedSheet<void>(
+    context,
     builder: (_) => const ProfilesView(picker: true),
   );
 }
@@ -96,8 +86,6 @@ SubscriptionInfo? _providersQuota(List<ProviderQuota> quotas) {
     upload += info.upload;
     download += info.download;
     total += info.total;
-    // Providers expire independently; the earliest deadline is the one worth
-    // warning about.
     if (info.expire > 0 && (expire == 0 || info.expire < expire)) {
       expire = info.expire;
     }
@@ -128,87 +116,14 @@ ProfileStats profileStatsOf(
   );
 }
 
-({String md5, ConfigCounts counts})? _countsCache;
-
-// package:yaml holds a document in many times its size.
-const _maxCountedConfigBytes = 8 << 20;
-
-ConfigCounts? _cachedCounts() {
-  if (globalState.lastConfigCounts case final counts?) {
-    return counts;
-  }
-  final cache = _countsCache;
-  final md5 = globalState.lastConfigMd5;
-  return cache != null && cache.md5 == md5 ? cache.counts : null;
-}
-
-ConfigCounts? _countConfigFile(String path) {
-  final file = File(path);
-  if (file.lengthSync() > _maxCountedConfigBytes) {
-    return null;
-  }
-  final config = loadYaml(file.readAsStringSync());
-  return configCountsOf(config is Map ? config : const {});
-}
-
-/// Parsed in an isolate: a large profile takes far longer than a frame.
-Future<ConfigCounts?> _loadCounts() async {
-  if (_cachedCounts() case final counts?) {
-    return counts;
-  }
-  final md5 = globalState.lastConfigMd5;
-  final counts = await compute(_countConfigFile, await appPath.configFilePath);
-  if (md5 != null && counts != null) {
-    _countsCache = (md5: md5, counts: counts);
-  }
-  return counts;
-}
-
 mixin ConfigCountsWatch<T extends ConsumerStatefulWidget> on ConsumerState<T> {
-  ConfigCounts? configCounts = _cachedCounts();
-  bool configCountsFailed = false;
-  var _generation = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    if (configCounts == null) {
-      unawaited(_reloadCounts());
-    }
-  }
-
-  Future<void> _reloadCounts() async {
-    final generation = ++_generation;
-    ConfigCounts? counts;
-    var failed = false;
-    try {
-      counts = await _loadCounts();
-    } catch (error) {
-      commonPrint.log('read applied config error: $error');
-      failed = true;
-    }
-    if (!mounted || generation != _generation) {
-      return;
-    }
-    setState(() {
-      configCounts = counts ?? configCounts;
-      configCountsFailed = failed || counts == null;
-    });
-  }
+  ConfigCounts? configCounts = globalState.lastConfigCounts;
 
   /// Called from build: groups refresh after every applied setup.
   void watchConfigCounts() {
     ref.listen(groupsProvider, (_, _) {
-      final cached = _cachedCounts();
-      if (cached == null) {
-        unawaited(_reloadCounts());
-      } else if (cached != configCounts) {
-        _generation++;
-        setState(() {
-          configCounts = cached;
-          configCountsFailed = false;
-        });
-      }
+      final counts = globalState.lastConfigCounts;
+      if (counts != configCounts) setState(() => configCounts = counts);
     });
   }
 }
@@ -224,7 +139,7 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
     with ConfigCountsWatch<ProfileDetailSheet> {
   void _handlePreview(Profile profile) {
     unawaited(
-      BaseNavigator.push<String>(context, PreviewProfileView(profile: profile)),
+      pushNestedPage<void>(context, PreviewProfileView(profile: profile)),
     );
   }
 
@@ -236,6 +151,16 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
       return const SizedBox.shrink();
     }
     final providers = ref.watch(providersProvider);
+    final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    final scriptLabel = ref.watch(
+      scriptsProvider.select(
+        (state) => state.value
+            ?.firstWhereOrNull((item) => item.id == profile.scriptId)
+            ?.label,
+      ),
+    );
+    final appLocalizations = context.appLocalizations;
+    final quota = profileQuotaOf(profile, providers);
     final proxyProviders = [
       for (final provider in providers)
         if (provider.type == 'Proxy') provider,
@@ -244,13 +169,25 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
       for (final provider in providers)
         if (provider.type != 'Proxy') provider,
     ];
-    final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
-    final appLocalizations = context.appLocalizations;
-    final quota = profileQuotaOf(profile, providers);
     return Scaffold(
       title: profile.realLabel,
       iconActions: [
-        if (profile.type == ProfileType.url)
+        if (profile.isBundle)
+          IconButtonData(
+            glyph: AppGlyphs.sync,
+            tooltip: appLocalizations.sync,
+            isLoading: isUpdating,
+            onPressed: () => unawaited(
+              globalState.loadingRun(
+                () => ref
+                    .read(bundlesActionProvider.notifier)
+                    .generateBundle(profile.id, refresh: true),
+                tag: LoadingTag.profiles,
+                title: appLocalizations.sync,
+              ),
+            ),
+          )
+        else if (profile.type == ProfileType.url)
           IconButtonData(
             glyph: AppGlyphs.sync,
             tooltip: appLocalizations.sync,
@@ -266,7 +203,7 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
       body: CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+            padding: context.listInsets.page().copyWith(
               top: context.contentTopPadding,
               bottom: 20 + context.bottomInset,
             ),
@@ -279,9 +216,10 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                         final counts? => profileStatsOf(counts, providers),
                         null => null,
                       },
-                      failed: configCountsFailed,
                     ),
-                    if (quota != null &&
+                    if (profile.isBundle)
+                      _BundleMembersSection(profile: profile)
+                    else if (quota != null &&
                         !quota.fromProviders &&
                         quota.info.total > 0)
                       generateSection(
@@ -294,15 +232,6 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                           ),
                         ],
                       ),
-                  ],
-                ),
-                if (proxyProviders.isNotEmpty)
-                  ExternalProvidersSliver(
-                    providers: proxyProviders,
-                    title: appLocalizations.proxyProviders,
-                  ),
-                SliverList.list(
-                  children: [
                     generateSection(
                       title: appLocalizations.profile,
                       items: [
@@ -314,15 +243,18 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                         ),
                         if (profile.type != ProfileType.custom)
                           _InfoRow(
-                            label: appLocalizations.extendMode,
-                            value: Text(
-                              _extendLabel(context, profile.extendType),
-                            ),
+                            label: appLocalizations.extendScript,
+                            value: Text(scriptLabel ?? appLocalizations.none),
                           ),
                       ],
                     ),
                   ],
                 ),
+                if (proxyProviders.isNotEmpty)
+                  ExternalProvidersSliver(
+                    providers: proxyProviders,
+                    title: appLocalizations.proxyProviders,
+                  ),
                 if (otherProviders.isNotEmpty)
                   ExternalProvidersSliver(providers: otherProviders),
               ],
@@ -334,18 +266,10 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
   }
 }
 
-String _extendLabel(BuildContext context, ExtendType type) {
-  return switch (type) {
-    ExtendType.standard => context.appLocalizations.standard,
-    ExtendType.script => context.appLocalizations.script,
-  };
-}
-
 class _StatsGrid extends StatelessWidget {
-  const _StatsGrid({required this.stats, required this.failed});
+  const _StatsGrid({required this.stats});
 
   final ProfileStats? stats;
-  final bool failed;
 
   @override
   Widget build(BuildContext context) {
@@ -363,17 +287,14 @@ class _StatsGrid extends StatelessWidget {
         children: [
           for (final (label, value) in pair)
             Expanded(
-              child: _StatTile(
-                label: label,
-                value: value?.toString() ?? (failed ? '-' : null),
-              ),
+              child: _StatTile(label: label, value: value?.toString() ?? '-'),
             ),
         ],
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: infoSectionContentGap),
       child: Column(
         spacing: _statSpacing,
         children: [rowOf(tiles.take(2)), rowOf(tiles.skip(2))],
@@ -386,13 +307,16 @@ class _StatTile extends StatelessWidget {
   const _StatTile({required this.label, required this.value});
 
   final String label;
-  final String? value;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.listInsets.leading,
+        vertical: listRowVerticalPadding,
+      ),
       decoration: ShapeDecoration(
         color: context.raisedSurfaceLevel.colorOf(colorScheme),
         shape: AppShape.all(AppCorner.lg),
@@ -402,7 +326,7 @@ class _StatTile extends StatelessWidget {
         spacing: 2,
         children: [
           Text(
-            value ?? '0',
+            value,
             maxLines: 1,
             style: AppTextStyle.title2
                 .of(context, emphasized: true)
@@ -438,6 +362,107 @@ class _InfoRow extends StatelessWidget {
             .copyWith(color: context.colorScheme.onSurfaceVariant),
         child: value,
       ),
+    );
+  }
+}
+
+/// What a merge is made of, one row per subscription with the bar its own
+/// plan deserves, and one sync for all of them.
+class _BundleMembersSection extends ConsumerWidget {
+  const _BundleMembersSection({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final profiles = ref.watch(profilesProvider);
+    final rows = <Widget>[];
+    for (final member in profile.bundleMembers) {
+      final target = profiles.getProfile(member.id);
+      if (target == null) {
+        continue;
+      }
+      final info = target.subscriptionInfo;
+      rows.add(
+        ListItem(
+          title: ChipTitle(
+            title: target.realLabel,
+            chip: member.proxies > 0 ? member.proxies.compact : null,
+            expire: info?.expireDate,
+            permanent: (info?.total ?? 0) > 0,
+          ),
+          subtitle: info == null || !info.hasUsage
+              ? null
+              : _MemberUsage(info: info),
+          trailing: LastUpdateTimeText(
+            lastUpdateDate: target.lastUpdateDate,
+            compact: true,
+            style: context.listCaptionStyle,
+          ),
+        ),
+      );
+    }
+    if (rows.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final updating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    return generateSection(
+      title: appLocalizations.mergeMembers,
+      actions: [
+        IconButtonData(
+          glyph: AppGlyphs.sync,
+          tooltip: appLocalizations.sync,
+          isLoading: updating,
+          onPressed: updating
+              ? null
+              : () => unawaited(
+                  globalState.loadingRun(
+                    () => ref
+                        .read(bundlesActionProvider.notifier)
+                        .generateBundle(profile.id, refresh: true),
+                    tag: LoadingTag.profiles,
+                    title: appLocalizations.sync,
+                  ),
+                ),
+        ),
+      ],
+      items: rows,
+    );
+  }
+}
+
+/// One subscription's share of its own plan, as a bar rather than a number
+/// alone.
+class _MemberUsage extends StatelessWidget {
+  const _MemberUsage({required this.info});
+
+  final SubscriptionInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final used = info.upload + info.download;
+    final share = info.total > 0
+        ? (used / info.total).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(
+          info.total > 0
+              ? '${used.traffic.show} / ${info.total.traffic.show}'
+              : used.traffic.show,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (info.total > 0)
+          LinearProgressIndicator(
+            minHeight: 4,
+            value: share,
+            backgroundColor: context.colorScheme.primary.opacity15,
+          ),
+      ],
     );
   }
 }

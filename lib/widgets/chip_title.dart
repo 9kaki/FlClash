@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:clock/clock.dart' show clock;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -11,7 +12,9 @@ class ExpireChip extends StatelessWidget {
   /// The wording for a subscription that has no expiry to show.
   final String? label;
 
-  const ExpireChip({super.key, this.expire, this.label});
+  final TextStyle? style;
+
+  const ExpireChip({super.key, this.expire, this.label, this.style});
 
   static const _padding = EdgeInsets.symmetric(horizontal: 8, vertical: 2);
 
@@ -21,19 +24,31 @@ class ExpireChip extends StatelessWidget {
     String? label,
   ) => expire?.show ?? label ?? context.appLocalizations.infiniteTime;
 
+  static TextStyle _styleOf(BuildContext context, TextStyle? style) =>
+      style ?? AppTextStyle.caption1.of(context, emphasized: true);
+
   static double widthOf(
     BuildContext context,
     DateTime? expire, [
     String? label,
+    TextStyle? style,
   ]) =>
-      chipLabelWidth(context, _labelOf(context, expire, label)) +
+      MeasureScope.of(context)
+          .computeTextSize(
+            Text(
+              _labelOf(context, expire, label),
+              style: _styleOf(context, style),
+            ),
+          )
+          .width +
       _padding.horizontal;
 
   @override
   Widget build(BuildContext context) {
+    PageActivityScope.isActiveOf(context);
     final colorScheme = context.colorScheme;
     final expire = this.expire;
-    final color = expire != null && expire.isBeforeNow
+    final color = expire != null && expire.isBefore(clock.now())
         ? colorScheme.error
         : colorScheme.primary;
     return Tooltip(
@@ -48,9 +63,7 @@ class ExpireChip extends StatelessWidget {
           child: Text(
             _labelOf(context, expire, label),
             maxLines: 1,
-            style: AppTextStyle.caption1
-                .of(context, emphasized: true)
-                .copyWith(color: color),
+            style: _styleOf(context, style).copyWith(color: color),
           ),
         ),
       ),
@@ -69,7 +82,14 @@ class ChipTitle extends StatelessWidget {
   /// resource that never expires still reads like one that does.
   final bool permanent;
 
+  /// Keeps the expiry chip even when it squeezes the title, for a card whose
+  /// deadline matters more than the title's last letters.
+  final bool alwaysShowExpire;
+
   final TextStyle? style;
+
+  /// The style of the expiry chip alone, for a row that needs it smaller.
+  final TextStyle? expireStyle;
 
   const ChipTitle({
     super.key,
@@ -77,15 +97,16 @@ class ChipTitle extends StatelessWidget {
     this.chip,
     this.expire,
     this.permanent = false,
+    this.alwaysShowExpire = false,
     this.style,
+    this.expireStyle,
   });
 
   static const _gap = 8.0;
 
   bool get _showsExpiry => expire != null || permanent;
 
-  String? _longTermLabel(BuildContext context) =>
-      permanent && expire == null
+  String? _longTermLabel(BuildContext context) => permanent && expire == null
       ? context.appLocalizations.longTermSubscription
       : null;
 
@@ -98,7 +119,12 @@ class ChipTitle extends StatelessWidget {
         .width;
     final chipsWidth =
         (chip == null ? 0 : TonalChip.widthOf(context, chip) + _gap) +
-        ExpireChip.widthOf(context, expire, _longTermLabel(context)) +
+        ExpireChip.widthOf(
+          context,
+          expire,
+          _longTermLabel(context),
+          expireStyle,
+        ) +
         _gap;
     return maxWidth - chipsWidth >= min(titleWidth, maxWidth / 2);
   }
@@ -134,15 +160,22 @@ class ChipTitle extends StatelessWidget {
             foregroundColor: colorScheme.onSurfaceVariant,
           ),
         if (showExpire)
-          ExpireChip(expire: expire, label: _longTermLabel(context)),
+          ExpireChip(
+            expire: expire,
+            label: _longTermLabel(context),
+            style: expireStyle,
+          ),
       ],
     );
     if (!_showsExpiry) {
       return row(showExpire: false);
     }
     return LayoutBuilder(
-      builder: (context, constraints) =>
-          row(showExpire: _fitsExpire(context, constraints.maxWidth, expire)),
+      builder: (context, constraints) => row(
+        showExpire:
+            alwaysShowExpire ||
+            _fitsExpire(context, constraints.maxWidth, expire),
+      ),
     );
   }
 }

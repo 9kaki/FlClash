@@ -1,13 +1,14 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/database.dart' as fl;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-/// What this build creates and migrates to, so a schema bump needs no edits
-/// here.
-final _schemaVersion = fl.Database().schemaVersion;
+import '../helpers/app_paths.dart';
 
 /// Rebuilds [raw] into the shape schema version 1 left behind: no
 /// `proxy_groups`, no `icon_records`, and a `rules` table that still stores the
@@ -89,28 +90,8 @@ void _downgradeToV7(Database raw) {
   raw.execute('PRAGMA user_version = 7');
 }
 
-/// Schema version 24 had no `disabled_groups` on `profiles`.
-void _downgradeToV24(Database raw) {
-  raw.execute('ALTER TABLE profiles DROP COLUMN disabled_groups');
-  raw.execute('PRAGMA user_version = 24');
-}
-
-/// Schema version 23 had no `custom_options` on `scripts`.
-void _downgradeToV23(Database raw) {
-  _downgradeToV24(raw);
-  raw.execute('ALTER TABLE scripts DROP COLUMN custom_options');
-  raw.execute('PRAGMA user_version = 23');
-}
-
-/// Schema version 22 had no `mitm_modules`.
-void _downgradeToV22(Database raw) {
-  _downgradeToV23(raw);
-  raw.execute('PRAGMA user_version = 22');
-}
-
-/// Schema version 21 had no `ip_qualities`.
+/// Schema version 21 had no `mitm_modules`.
 void _downgradeToV21(Database raw) {
-  _downgradeToV22(raw);
   raw.execute('DROP TABLE IF EXISTS mitm_modules');
   raw.execute('PRAGMA user_version = 21');
 }
@@ -268,6 +249,15 @@ void _insertV10Profile(
   );
 }
 
+/// The shape v0.9.4-rs.1+3 shipped at schema version 24.
+void _downgradeToRs13(Database raw) {
+  raw.execute('ALTER TABLE mitm_modules DROP COLUMN accepted');
+  raw.execute('ALTER TABLE mitm_modules DROP COLUMN asks_consent');
+  raw.execute('ALTER TABLE rules DROP COLUMN custom_exit');
+  raw.execute('ALTER TABLE profiles DROP COLUMN exit_targets');
+  raw.execute('PRAGMA user_version = 24');
+}
+
 Set<String> _columnsOf(Database raw, String table) => {
   for (final row in raw.select('PRAGMA table_info($table)'))
     row['name'] as String,
@@ -287,6 +277,9 @@ void main() {
   late Database raw;
 
   setUp(() async {
+    final home = await Directory.systemTemp.createTemp('migration');
+    addTearDown(() => home.delete(recursive: true));
+    await useAppPaths(home);
     raw = sqlite3.openInMemory();
     final seed = fl.Database(
       NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
@@ -312,7 +305,7 @@ void main() {
 
     await openAndMigrate();
 
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
   });
 
   test('the v3 upgrade adds match_target to profiles', () async {
@@ -322,7 +315,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'profiles'), contains('match_target'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
   });
 
   test('the v4 upgrade adds url to scripts', () async {
@@ -336,7 +329,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'scripts'), contains('url'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     final scripts = await database.scriptsDao.query().get();
     expect(scripts.single.label, 'Local');
     expect(scripts.single.url, isNull);
@@ -353,7 +346,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'scripts'), contains('order'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     final scripts = await database.scriptsDao.query().get();
     expect(scripts.map((item) => item.label), ['First', 'Second']);
     expect(scripts.map((item) => item.order), [null, null]);
@@ -368,7 +361,7 @@ void main() {
       await openAndMigrate();
 
       expect(_columnsOf(raw, 'profiles'), contains('match_target'));
-      expect(_userVersion(raw), _schemaVersion);
+      expect(_userVersion(raw), 28);
     },
   );
 
@@ -379,7 +372,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'clash_providers'), isTrue);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.clashProvidersDao.query().get(), isEmpty);
   });
 
@@ -392,7 +385,7 @@ void main() {
       await openAndMigrate();
 
       expect(_hasTable(raw, 'clash_providers'), isTrue);
-      expect(_userVersion(raw), _schemaVersion);
+      expect(_userVersion(raw), 28);
     },
   );
 
@@ -403,7 +396,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
   });
 
   test('a v6 user_version on the current proxy_groups still opens', () async {
@@ -413,7 +406,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
   });
 
   test(
@@ -437,7 +430,7 @@ void main() {
         _columnsOf(raw, 'clash_providers'),
         isNot(anyOf(contains('interval'), contains('filter'))),
       );
-      expect(_userVersion(raw), _schemaVersion);
+      expect(_userVersion(raw), 28);
       expect(
         (await database.clashProvidersDao.query().get()).single.label,
         'Kept',
@@ -544,7 +537,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'custom_proxies'), isTrue);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.customProxiesDao.query().get(), isEmpty);
   });
 
@@ -555,12 +548,17 @@ void main() {
 
     expect(_columnsOf(raw, 'proxy_groups'), contains('definition'));
     expect(_columnsOf(raw, 'proxy_groups'), isNot(contains('url')));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
   });
 
   test('the v17 upgrade renames overwrite_type and adds overrides', () async {
     _downgradeToV10(raw);
     _insertV10Profile(raw, 1, overwriteType: 'script');
+    raw.execute(
+      'INSERT INTO scripts (id, label, last_update_time) '
+      "VALUES (5, 'Script', 0)",
+    );
+    raw.execute('UPDATE profiles SET script_id = 5');
 
     final database = await openAndMigrate();
 
@@ -571,10 +569,58 @@ void main() {
         isNot(contains('overwrite_type')),
       ),
     );
-    expect(
-      (await database.profilesDao.query().get()).single.extendType,
-      ExtendType.script,
+    expect((await database.profilesDao.query().get()).single.scriptId, 5);
+  });
+
+  test('the v24 upgrade keeps each profile on the rules it applied', () async {
+    raw.execute(
+      'INSERT INTO scripts (id, label, last_update_time) '
+      "VALUES (5, 'Script', 0)",
     );
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, script_id, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (1, 'url', 'Script', '', 'script', 5, 0, 1, '{}', '[]'), "
+      "(2, 'url', 'Standard', '', 'standard', 5, 0, 1, '{}', '[]'), "
+      "(3, 'url', 'Gone', '', 'script', 9, 0, 1, '{}', '[]')",
+    );
+    raw.execute(
+      'INSERT INTO rules (id, profile_id, rule_action, content, rule_target) '
+      "VALUES (10, NULL, 'DOMAIN', 'global.com', 'DIRECT'), "
+      "(11, NULL, 'DOMAIN', 'other.com', 'DIRECT'), "
+      "(20, 1, 'DOMAIN', 'own.com', 'REJECT')",
+    );
+    raw.execute(
+      'INSERT INTO disabled_rules (profile_id, rule_id) VALUES (1, 11)',
+    );
+    raw.execute('PRAGMA user_version = 23');
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 28);
+    expect(
+      {
+        for (final profile in await database.profilesDao.query().get())
+          profile.id: profile.scriptId,
+      },
+      {1: 5, 2: null, 3: null},
+    );
+    expect(
+      {
+        for (final row in raw.select('SELECT id, extend_type FROM profiles'))
+          row['id']: row['extend_type'],
+      },
+      {1: 'script', 2: 'standard', 3: 'standard'},
+    );
+    expect(
+      (await database.rulesDao.queryAddedRules(1).get()).map((rule) => rule.id),
+      [20],
+    );
+    expect(
+      (await database.rulesDao.queryAddedRules(2).get()).map((rule) => rule.id),
+      [10, 11],
+    );
+    expect(await database.rulesDao.queryAddedRules(3).get(), isEmpty);
   });
 
   test('the v17 upgrade keeps only the app-level custom proxies', () async {
@@ -625,7 +671,7 @@ void main() {
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(_hasTable(raw, 'profile_rule_mapping'), isFalse);
     expect(
       {
@@ -679,8 +725,8 @@ void main() {
 
     expect(await database.rulesDao.queryAddedRules(2).get(), isEmpty);
     expect(
-      (await database.profilesDao.query().get()).single.matchTarget,
-      isNull,
+      (await database.profilesDao.query().get()).single.exitTargets,
+      isEmpty,
     );
     expect(raw.select('SELECT id FROM rules').map((row) => row['id']), [10]);
   });
@@ -786,7 +832,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'proxy_dialers'), isTrue);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.proxyDialersDao.query(1).get(), isEmpty);
   });
 
@@ -798,7 +844,7 @@ void main() {
 
     expect(_hasTable(raw, 'icon_sets'), isTrue);
     expect(_columnsOf(raw, 'icon_sets'), contains('last_update_time'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.iconSetsDao.query().get(), isEmpty);
   });
 
@@ -811,7 +857,7 @@ void main() {
       final database = await openAndMigrate();
 
       expect(_columnsOf(raw, 'icon_sets'), contains('last_update_time'));
-      expect(_userVersion(raw), _schemaVersion);
+      expect(_userVersion(raw), 28);
       expect(await database.iconSetsDao.query().get(), isEmpty);
     },
   );
@@ -892,7 +938,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'profiles'), contains('age_secret_key'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(
       (await database.profilesDao.query().get()).single.ageSecretKey,
       isEmpty,
@@ -910,7 +956,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_columnsOf(raw, 'custom_proxies'), contains('empty_options'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(
       (await database.customProxiesDao.query().get()).single.emptyOptions,
       isEmpty,
@@ -924,33 +970,9 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'ip_qualities'), isTrue);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.ipQualities.count.getSingle(), 0);
   });
-
-  test(
-    'a v17 user_version with definition already present still opens',
-    () async {
-      raw.execute(
-        'INSERT INTO profiles (id, type, label, url, extend_type, '
-        'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
-        "VALUES (3, 'custom', 'Mine', '', 'standard', 0, 0, '{}', '[]')",
-      );
-      raw.execute(
-        'INSERT INTO proxy_groups (id, profile_id, name, type, definition) '
-        '''VALUES (1, 3, 'Proxy', 'select', '{"hidden":true}')''',
-      );
-      raw.execute('PRAGMA user_version = 17');
-
-      final database = await openAndMigrate();
-
-      expect(_userVersion(raw), _schemaVersion);
-      expect(
-        (await database.proxyGroupsDao.query(3).get()).single.hidden,
-        isTrue,
-      );
-    },
-  );
 
   test('the v22 upgrade creates mitm_modules', () async {
     _downgradeToV21(raw);
@@ -959,7 +981,7 @@ void main() {
     final database = await openAndMigrate();
 
     expect(_hasTable(raw, 'mitm_modules'), isTrue);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.mitmModulesDao.query().get(), isEmpty);
   });
 
@@ -991,52 +1013,239 @@ void main() {
     );
   });
 
-  test('the v24 upgrade adds custom_options to scripts', () async {
-    _downgradeToV23(raw);
-    raw.execute(
-      'INSERT INTO scripts (id, label, last_update_time) '
-      "VALUES (2, 'MyClash', 0)",
-    );
-    expect(_columnsOf(raw, 'scripts'), isNot(contains('custom_options')));
-
-    final database = await openAndMigrate();
-
-    expect(_columnsOf(raw, 'scripts'), contains('custom_options'));
-    expect(_userVersion(raw), _schemaVersion);
-    expect(
-      (await database.scriptsDao.query().get()).single.customOptions,
-      isEmpty,
-    );
-  });
-
-  test('the v25 upgrade adds disabled_groups to profiles', () async {
-    _downgradeToV24(raw);
+  test('the v27 upgrade leaves every subscription there untrusted', () async {
+    raw.execute('ALTER TABLE profiles DROP COLUMN trust_inbounds');
     raw.execute(
       'INSERT INTO profiles (id, type, label, url, extend_type, '
       'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
-      "VALUES (4, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 0, "
+      "VALUES (1, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 1, "
       "'{}', '[]')",
     );
-    expect(_columnsOf(raw, 'profiles'), isNot(contains('disabled_groups')));
+    raw.execute('PRAGMA user_version = 26');
 
     final database = await openAndMigrate();
 
-    expect(_columnsOf(raw, 'profiles'), contains('disabled_groups'));
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.trustInbounds, isFalse);
+
+    await database.profilesDao.putAll([
+      profile.copyWith(trustInbounds: true).toCompanion(),
+    ]);
     expect(
-      (await database.profilesDao.query().get()).single.disabledGroups,
-      isEmpty,
+      (await database.profilesDao.query().get()).single.trustInbounds,
+      isTrue,
     );
   });
+
+  test('the v26 upgrade keeps an enabled module agreed to and asks before '
+      'turning another on', () async {
+    raw.execute('ALTER TABLE mitm_modules DROP COLUMN accepted');
+    raw.execute('ALTER TABLE mitm_modules DROP COLUMN asks_consent');
+    raw.execute(
+      'INSERT INTO mitm_modules (id, name, enabled, scripts, last_update_time) '
+      "VALUES (1, 'Scripts', 1, 2, 0), (2, 'Plain', 1, 0, 0), "
+      "(3, 'Network', 1, 0, 0), (4, 'Off', 0, 1, 0), "
+      "(5, 'Missing', 1, 0, 0), (6, 'Broken', 0, 0, 0)",
+    );
+    raw.execute('PRAGMA user_version = 25');
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 28);
+    expect(
+      {
+        for (final module in await database.mitmModulesDao.query().get())
+          module.name: (module.asksConsent, module.accepted),
+      },
+      {
+        'Scripts': (true, true),
+        'Plain': (true, true),
+        'Network': (true, true),
+        'Off': (true, false),
+        'Missing': (true, true),
+        'Broken': (true, false),
+      },
+    );
+  });
+
+  test('a v0.9.4-rs.1+3 database opens with its profiles, rules and modules '
+      'in use', () async {
+    _downgradeToRs13(raw);
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+      "VALUES (1, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 0, "
+      "?, '[]')",
+      ['{"Select":"HK"}'],
+    );
+    raw.execute(
+      'INSERT INTO rules (id, profile_id, rule_action, content, rule_target) '
+      "VALUES (10, 1, 'DOMAIN', 'a.example', 'DIRECT')",
+    );
+    raw.execute(
+      'INSERT INTO mitm_modules (id, name, url, enabled, scripts, '
+      'last_update_time) VALUES '
+      "(1, 'Scripts', 'https://example.com/a.sgmodule', 1, 2, 0), "
+      "(2, 'Plain', NULL, 1, 0, 0), (3, 'Off', NULL, 0, 1, 0)",
+    );
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 28);
+    final profile = (await database.profilesDao.query().get()).single;
+    expect(profile.label, 'Sub');
+    expect(profile.selectedMap, {'Select': 'HK'});
+    expect(await database.rulesDao.queryAddedRules(1).get(), hasLength(1));
+    final modules = await database.mitmModulesDao.query().get();
+    expect(
+      {
+        for (final module in modules)
+          module.name: (module.enabled, module.accepted, module.awaitsConsent),
+      },
+      {
+        'Scripts': (true, true, false),
+        'Plain': (true, true, false),
+        'Off': (false, false, false),
+      },
+    );
+    expect(modules.first.url, 'https://example.com/a.sgmodule');
+  });
+
+  test('a v0.9.4-rs.2 database opens as it was', () async {
+    raw.execute(
+      'INSERT INTO mitm_modules (id, name, enabled, scripts, asks_consent, '
+      'accepted, last_update_time) VALUES '
+      "(1, 'Agreed', 1, 2, 1, 1, 0), (2, 'Plain', 1, 0, 0, NULL, 0), "
+      "(3, 'Declined', 0, 1, 1, 0, 0), (4, 'Waiting', 0, 0, 1, NULL, 0)",
+    );
+    expect(_userVersion(raw), 28);
+
+    final database = await openAndMigrate();
+
+    expect(
+      {
+        for (final module in await database.mitmModulesDao.query().get())
+          module.name: (module.enabled, module.asksConsent, module.accepted),
+      },
+      {
+        'Agreed': (true, true, true),
+        'Plain': (true, false, null),
+        'Declined': (false, true, false),
+        'Waiting': (false, true, null),
+      },
+    );
+  });
+
+  test('the v25 upgrade turns the MATCH placeholder into a custom exit '
+      'that sends the selected target directly', () async {
+    raw.execute('ALTER TABLE rules DROP COLUMN custom_exit');
+    raw.execute('ALTER TABLE profiles DROP COLUMN exit_targets');
+    raw.execute(
+      'INSERT INTO profiles (id, type, label, url, extend_type, '
+      'auto_update_duration_millis, auto_update, selected_map, unfold_set, '
+      'match_target) VALUES '
+      "(1, 'url', 'Sub', 'https://example.com/sub', 'standard', 0, 0, "
+      "'{}', '[]', ' HK '), "
+      "(2, 'file', 'File', '', 'standard', 0, 0, '{}', '[]', NULL), "
+      "(3, 'custom', 'Mine', '', 'standard', 0, 0, '{}', '[]', 'X')",
+    );
+    raw.execute(
+      'INSERT INTO rules (id, profile_id, rule_action, content, rule_target) '
+      "VALUES (10, NULL, 'DOMAIN', 'a.example', 'MATCH'), "
+      "(11, 1, 'DOMAIN', 'b.example', 'DIRECT'), "
+      "(12, 3, 'DOMAIN', 'c.example', 'MATCH')",
+    );
+    raw.execute('PRAGMA user_version = 24');
+
+    final database = await openAndMigrate();
+
+    expect(_userVersion(raw), 28);
+    final profiles = {
+      for (final profile in await database.profilesDao.query().get())
+        profile.id: profile.exitTargets,
+    };
+    expect(profiles, {
+      1: {'MATCH': 'HK'},
+      2: isEmpty,
+      3: isEmpty,
+    });
+    expect(
+      raw
+          .select('SELECT match_target FROM profiles')
+          .map((row) => row['match_target']),
+      everyElement(isNull),
+    );
+    final rules = {
+      for (final row in raw.select('SELECT id, custom_exit FROM rules'))
+        row['id']: row['custom_exit'],
+    };
+    expect(rules, {10: 1, 11: 0, 12: 0});
+
+    final patch = recipePatchOf(
+      PatchInputs(
+        patchConfig: const PatchClashConfig(),
+        appendSystemDns: false,
+        addedRules: await database.rulesDao.queryAddedRules(1).get(),
+        defaultUA: 'FlClash-Test',
+        exitTargets: profiles[1]!,
+      ),
+    );
+    expect(
+      patch.singleWhere((entry) => pointerOf(entry.path) == '/rules').value,
+      ['DOMAIN,b.example,DIRECT', 'DOMAIN,a.example,HK'],
+    );
+  });
+
+  test(
+    'a v17 user_version with definition already present still opens',
+    () async {
+      raw.execute(
+        'INSERT INTO profiles (id, type, label, url, extend_type, '
+        'auto_update_duration_millis, auto_update, selected_map, unfold_set) '
+        "VALUES (3, 'custom', 'Mine', '', 'standard', 0, 0, '{}', '[]')",
+      );
+      raw.execute(
+        'INSERT INTO proxy_groups (id, profile_id, name, type, definition) '
+        '''VALUES (1, 3, 'Proxy', 'select', '{"hidden":true}')''',
+      );
+      raw.execute('PRAGMA user_version = 17');
+
+      final database = await openAndMigrate();
+
+      expect(_userVersion(raw), 28);
+      expect(
+        (await database.proxyGroupsDao.query(3).get()).single.hidden,
+        isTrue,
+      );
+    },
+  );
 
   test('an empty v1 rules table still reaches v2', () async {
     _downgradeToV1(raw);
 
     final database = await openAndMigrate();
 
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(await database.customSelect('SELECT * FROM rules').get(), isEmpty);
   });
+
+  test(
+    'the v28 upgrade adds merge, group switch and script option columns',
+    () async {
+      raw.execute('ALTER TABLE profiles DROP COLUMN bundle');
+      raw.execute('ALTER TABLE profiles DROP COLUMN disabled_groups');
+      raw.execute('ALTER TABLE scripts DROP COLUMN custom_options');
+      raw.execute('PRAGMA user_version = 27');
+
+      await openAndMigrate();
+
+      expect(_columnsOf(raw, 'profiles'), contains('bundle'));
+      expect(_columnsOf(raw, 'profiles'), contains('disabled_groups'));
+      expect(_columnsOf(raw, 'scripts'), contains('custom_options'));
+      expect(_userVersion(raw), 28);
+    },
+  );
 
   test('opening a database already at v2 changes nothing', () async {
     final before = _columnsOf(raw, 'rules');
@@ -1044,7 +1253,7 @@ void main() {
     await openAndMigrate();
 
     expect(_columnsOf(raw, 'rules'), before);
-    expect(_userVersion(raw), _schemaVersion);
+    expect(_userVersion(raw), 28);
     expect(_hasTable(raw, 'proxy_groups'), isTrue);
   });
 }
