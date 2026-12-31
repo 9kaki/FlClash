@@ -9,7 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_highlight/re_highlight.dart';
-import 'package:rust_api/editor.dart';
+import 'package:native/editor.dart';
 
 import '../code_forge.dart';
 import 'text_offsets.dart';
@@ -270,17 +270,15 @@ class CodeForgeContextMenuRequest {
 
   const CodeForgeContextMenuRequest({
     required this.globalPosition,
-    required TextSelection Function() selection,
-    required int Function() length,
-    required Rect? Function() selectionRect,
+    required this._selection,
+    required this._length,
+    required this._selectionRect,
     required this.readOnly,
     required this.copy,
     required this.cut,
     required this.paste,
     required this.selectAll,
-  }) : _selection = selection,
-       _length = length,
-       _selectionRect = selectionRect;
+  });
 }
 
 class CodeForgeScrollbarDetails {

@@ -2,7 +2,8 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yaml/yaml.dart';
+
+import '../helpers/core_compose.dart';
 
 const _overrides = ProfileOverrides(
   tun: ProfileTun(
@@ -17,54 +18,77 @@ const _overrides = ProfileOverrides(
   },
 );
 
-Future<YamlMap> _tunOf({
+Future<Map<String, Object?>> _tunOf({
   required Map<String, dynamic> rawConfig,
   ProfileOverrides overrides = _overrides,
   bool bypassPrivateRoute = false,
+  String os = 'linux',
 }) async {
-  final result = await makeRealProfileTask(
-    MakeRealProfileState(
-      profilesPath: '/profiles',
-      profileId: 1,
-      rawConfig: rawConfig,
-      realPatchConfig: const PatchClashConfig(),
-      overrides: overrides,
-      bypassPrivateRoute: bypassPrivateRoute,
-      appendSystemDns: false,
-      proxyGroups: const [],
-      rules: const [],
-      addedRules: const [],
-      defaultUA: 'FlClash-Test',
+  final result = await composedByCore(
+    rawConfig,
+    android: os == 'android',
+    recipePatchOf(
+      PatchInputs(
+        patchConfig: const PatchClashConfig(),
+        overrides: overrides,
+        bypassPrivateRoute: bypassPrivateRoute,
+        appendSystemDns: false,
+        os: os,
+        addedRules: const [],
+        defaultUA: 'FlClash-Test',
+      ),
     ),
   );
-  final config = loadYaml(result.yaml) as YamlMap;
-  return config['tun'] as YamlMap;
+  final config = result;
+  return config['tun'] as Map<String, Object?>;
 }
 
 void main() {
-  test('writes the selected keys beside the network settings', () async {
-    final tun = await _tunOf(rawConfig: {});
-
-    expect(tun['disable-icmp-forwarding'], true);
-    expect(tun['exclude-interface'], ['docker0']);
-    expect(tun['mtu'], 1400);
-  });
-
-  test('replaces the same keys of the profile and keeps the rest', () async {
-    final tun = await _tunOf(
+  composedTest('adds no DNS mode, which Concord does not read', () async {
+    final macos = await _tunOf(rawConfig: {}, os: 'macos');
+    final picked = await _tunOf(
       rawConfig: {
-        'tun': {
-          'exclude-interface': ['eth1'],
-          'include-uid': [1000],
-        },
+        'tun': {'dns-mode': 'disabled'},
       },
+      os: 'macos',
     );
 
-    expect(tun['exclude-interface'], ['docker0']);
-    expect(tun['include-uid'], [1000]);
+    expect(
+      macos['dns-mode'],
+      (await unpatchedByCore({'tun': <String, Object?>{}}))['tun']['dns-mode'],
+    );
+    expect(picked['dns-mode'], 'disabled');
   });
 
-  test('hijacks every port 53 query over the profile unless a key is '
+  composedTest(
+    'writes the selected keys beside the network settings',
+    () async {
+      final tun = await _tunOf(rawConfig: {});
+
+      expect(tun['disable-icmp-forwarding'], true);
+      expect(tun['exclude-interface'], ['docker0']);
+      expect(tun['mtu'], 1400);
+    },
+  );
+
+  composedTest(
+    'replaces the same keys of the profile and keeps the rest',
+    () async {
+      final tun = await _tunOf(
+        rawConfig: {
+          'tun': {
+            'exclude-interface': ['eth1'],
+            'include-uid': [1000],
+          },
+        },
+      );
+
+      expect(tun['exclude-interface'], ['docker0']);
+      expect(tun['include-uid'], [1000]);
+    },
+  );
+
+  composedTest('hijacks every port 53 query over the profile unless a key is '
       'picked', () async {
     const profileHijack = {
       'tun': {
@@ -87,7 +111,7 @@ void main() {
     expect(picked['dns-hijack'], ['tcp://any:53']);
   });
 
-  test(
+  composedTest(
     'excludes private ranges after the routes the profile excludes',
     () async {
       final tun = await _tunOf(
@@ -107,7 +131,7 @@ void main() {
     },
   );
 
-  test('leaves the profile alone without picked keys', () async {
+  composedTest('leaves the profile alone without picked keys', () async {
     final tun = await _tunOf(
       rawConfig: {
         'tun': {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
@@ -9,6 +10,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
+import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,8 +57,6 @@ void _openProfile(BuildContext context, Profile? profile) {
 
 const _nearlyUsedShare = 0.9;
 
-String _percentOf(double share) => '${(share * 100).round()}%';
-
 String _sourceOf(BuildContext context, ProfileType type) => switch (type) {
   ProfileType.url => context.appLocalizations.remote,
   ProfileType.file => context.appLocalizations.local,
@@ -67,6 +67,90 @@ class ProfilesCard extends ConsumerWidget {
   const ProfilesCard({super.key});
 
   static const _soonDays = 7;
+
+  String? _endText(
+    BuildContext context,
+    Profile? profile,
+    DateTime? expiry,
+    bool fromProviders,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return switch ((profile, expiry, fromProviders)) {
+      // A merge ends with the first of its subscriptions to run out.
+      (final profile?, final expiry?, _) =>
+        fromProviders || profile.isBundle
+            ? appLocalizations.profileShortestDaysLeft(_daysLeft(expiry))
+            : appLocalizations.profileDaysLeft(_daysLeft(expiry)),
+      (_, null, true) => appLocalizations.longTermSubscription,
+      (final profile?, null, false)
+          when (profile.subscriptionInfo?.total ?? 0) > 0 =>
+        appLocalizations.longTermSubscription,
+      (final profile?, null, false) => _sourceOf(context, profile.type),
+      _ => null,
+    };
+  }
+
+  Widget? _endWidget(BuildContext context, String? text, DateTime? expiry) {
+    final label = DashboardText.label(context);
+    return switch ((text, expiry)) {
+      (final text?, final expiry?) => Tooltip(
+        message: _expiryText(context, expiry),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: _daysLeft(expiry) <= _soonDays
+              ? label.copyWith(color: DashboardColors.of(context).warn)
+              : label,
+        ),
+      ),
+      (final text?, null) => Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: label,
+      ),
+      _ => null,
+    };
+  }
+
+  Widget _nameRow(
+    BuildContext context,
+    Profile? profile,
+    bool switchable,
+    AppTextStyle name,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return Row(
+      children: [
+        Flexible(
+          child: EmojiText(
+            profile?.realLabel ?? appLocalizations.addProfile,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: name.of(context, emphasized: true),
+          ),
+        ),
+        if (profile != null && switchable)
+          SizedBox(
+            height: name.leading,
+            child: DashboardIconButton(
+              glyph: AppGlyphs.swap,
+              tooltip: appLocalizations.switchProfile,
+              onPressed: () => showProfilesSheet(context),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget? _syncOf(Profile? profile, List<ExternalProvider> providers) {
+    return switch (profile) {
+      Profile(isBundle: true) => _BundleSyncButton(profile: profile),
+      Profile(type: ProfileType.url) => _SyncButton(profile: profile),
+      Profile(type: ProfileType.file) => _providersSyncButton(providers),
+      _ => null,
+    };
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,66 +175,10 @@ class ProfilesCard extends ConsumerWidget {
         ? AppTextStyle.headline
         : AppTextStyle.callout;
     final fromProviders = quota?.fromProviders ?? false;
-    final endText = switch ((profile, expiry, fromProviders)) {
-      (_, final expiry?, _) =>
-        fromProviders
-            ? appLocalizations.profileShortestDaysLeft(_daysLeft(expiry))
-            : appLocalizations.profileDaysLeft(_daysLeft(expiry)),
-      // Providers that never expire still end a config that has no expiry.
-      (_, null, true) => appLocalizations.longTermSubscription,
-      // Bought once with no expiry: a subscription, not a local file.
-      (final profile?, null, false)
-          when (profile.subscriptionInfo?.total ?? 0) > 0 =>
-        appLocalizations.longTermSubscription,
-      (final profile?, null, false) => _sourceOf(context, profile.type),
-      _ => null,
-    };
-    final Widget? end = switch ((endText, expiry)) {
-      (final text?, final expiry?) => Tooltip(
-        message: _expiryText(context, expiry),
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _daysLeft(expiry) <= _soonDays
-              ? label.copyWith(color: DashboardColors.of(context).warn)
-              : label,
-        ),
-      ),
-      (final text?, null) => Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: label,
-      ),
-      _ => null,
-    };
-    final sync = switch (profile) {
-      Profile(type: ProfileType.url) => _SyncButton(profile: profile),
-      Profile(type: ProfileType.file) => _providersSyncButton(providers),
-      _ => null,
-    };
-    final nameRow = Row(
-      children: [
-        Flexible(
-          child: EmojiText(
-            profile?.realLabel ?? appLocalizations.addProfile,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: name.of(context, emphasized: true),
-          ),
-        ),
-        if (profile != null && switchable)
-          SizedBox(
-            height: name.leading,
-            child: DashboardIconButton(
-              glyph: AppGlyphs.swap,
-              tooltip: appLocalizations.switchProfile,
-              onPressed: () => showProfilesSheet(context),
-            ),
-          ),
-      ],
-    );
+    final endText = _endText(context, profile, expiry, fromProviders);
+    final Widget? end = _endWidget(context, endText, expiry);
+    final sync = _syncOf(profile, providers);
+    final nameRow = _nameRow(context, profile, switchable, name);
     return DashboardCard(
       semanticLabel: appLocalizations.profile,
       onTap: mobile || profile == null
@@ -204,28 +232,18 @@ class ProfilesCard extends ConsumerWidget {
                             _rowGap +
                             _widthOf(endText ?? '', label) <=
                         constraints.maxWidth;
-                // A long day count gives way to the update time beside it.
-                final updatedText = (fits ? updated : time) ?? '';
-                final endWidth = math.max(
-                  0.0,
-                  constraints.maxWidth - _rowGap - _widthOf(updatedText, label),
-                );
                 return Row(
                   spacing: _rowGap,
                   children: [
                     Expanded(
                       child: Text(
-                        updatedText,
+                        (fits ? updated : time) ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: label,
                       ),
                     ),
-                    if (end != null)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: endWidth),
-                        child: end,
-                      ),
+                    ?end,
                   ],
                 );
               },
@@ -270,6 +288,36 @@ class _SyncButton extends ConsumerWidget {
   }
 }
 
+class _BundleSyncButton extends ConsumerWidget {
+  const _BundleSyncButton({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
+    if (isUpdating) {
+      return const SizedBox.square(
+        dimension: 32,
+        child: Center(child: ActivityIndicator(size: 18)),
+      );
+    }
+    return DashboardIconButton(
+      glyph: AppGlyphs.sync,
+      tooltip: context.appLocalizations.update,
+      onPressed: () => unawaited(
+        globalState.loadingRun(
+          () => ref
+              .read(bundlesActionProvider.notifier)
+              .generateBundle(profile.id, refresh: true),
+          tag: LoadingTag.profiles,
+          title: context.appLocalizations.sync,
+        ),
+      ),
+    );
+  }
+}
+
 Widget? _providersSyncButton(List<ExternalProvider> providers) {
   final syncable = [
     for (final provider in providers)
@@ -310,7 +358,6 @@ class _ProvidersSyncButtonState extends ConsumerState<_ProvidersSyncButton> {
         setState(() => _isUpdating = false);
       }
     }
-    proxiesAction.updateGroupsDebounce();
     dialogs.showFailures(messages);
   }
 
@@ -355,34 +402,54 @@ class _ConfigStatsState extends ConsumerState<_ConfigStats>
       widget.figure,
     ).copyWith(letterSpacing: 0);
     final label = DashboardText.label(context);
-    Widget item(int? value, String name) => Column(
+    Widget item(
+      int? value,
+      String name, [
+      CrossAxisAlignment alignment = CrossAxisAlignment.center,
+    ]) => Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignment,
       children: [
-        if (value != null)
-          Text(dashboardCount(value), maxLines: 1, style: figure)
-        else if (configCountsFailed)
-          Text('—', maxLines: 1, style: figure)
-        else
-          SkeletonText(width: widget.figure.size * 1.5, style: figure),
+        Text(
+          value == null ? '—' : dashboardCount(value),
+          maxLines: 1,
+          style: figure,
+        ),
         Text(name, maxLines: 1, style: label),
       ],
     );
     return LayoutBuilder(
-      // The minimum width lets spaceBetween spread the row inside FittedBox.
       builder: (context, constraints) => FittedBox(
         fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            spacing: 16,
-            children: [
-              item(stats?.groups, appLocalizations.proxyGroup),
-              item(stats?.proxies, appLocalizations.proxies),
-              item(stats?.rules, appLocalizations.rules),
-            ],
+          child: IntrinsicWidth(
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: item(
+                      stats?.groups,
+                      appLocalizations.proxyGroupsShort,
+                      CrossAxisAlignment.start,
+                    ),
+                  ),
+                ),
+                item(stats?.proxies, appLocalizations.proxies),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: item(
+                      stats?.rules,
+                      appLocalizations.rules,
+                      CrossAxisAlignment.end,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -422,7 +489,7 @@ class _UsageMeter extends StatelessWidget {
                 .toTabular
                 .copyWith(color: context.colorScheme.onSurfaceVariant);
             final showUnit =
-                _widthOf(_percentOf(usage.share), percent) +
+                _widthOf(usage.share.percentText, percent) +
                     _widthOf(used, unit) +
                     _rowGap +
                     _widthOf(traffic, trafficStyle) <=
@@ -435,7 +502,7 @@ class _UsageMeter extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: _percentOf(usage.share), style: percent),
+                      TextSpan(text: usage.share.percentText, style: percent),
                       if (showUnit) TextSpan(text: used, style: unit),
                     ],
                   ),

@@ -1,16 +1,14 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/config/managed_options.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'rule_options.dart';
 import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
@@ -32,9 +30,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   late final _tabView = ProxiesTabView(key: _proxiesTabKey);
   bool _isTab = false;
 
-  /// Decided off the profile: a script must be asked, a YAML parsed.
-  bool _hasRuleSwitches = false;
-
   void _updateStyle(
     ProxiesStyleProps Function(ProxiesStyleProps state) update,
   ) {
@@ -43,16 +38,18 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
 
   List<PopupMenuItem> _buildMenuItems(
     BuildContext context,
-    ProxiesStyleProps style,
-  ) {
+    ProxiesStyleProps style, {
+    required bool hasRuleSwitches,
+  }) {
     final appLocalizations = context.appLocalizations;
+    final profileId = ref.read(currentProfileIdProvider);
     return [
-      if (_hasRuleSwitches)
+      if (hasRuleSwitches)
         PopupMenuItem(
           glyph: AppGlyphs.toggle,
           label: appLocalizations.ruleOptions,
           onPressed: () {
-            showRuleOptionsSheet(context);
+            showManagedOptions(context, profileId: profileId);
           },
         ),
       _optionsMenuItem(
@@ -127,10 +124,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     ];
   }
 
-  IconButtonData? _buildPrimaryAction() {
-    if (!_isTab) {
-      return null;
-    }
+  IconButtonData _delayAction() {
     final isDelayTesting = ref.watch(currentGroupDelayTestingProvider);
     return IconButtonData(
       glyph: AppGlyphs.bolt,
@@ -162,52 +156,42 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       },
       fireImmediately: true,
     );
-    ref.listenManual(
-      currentProfileProvider,
-      (_, profile) => unawaited(_resolveRuleSwitches(profile)),
-      fireImmediately: true,
-    );
-  }
-
-  Future<void> _resolveRuleSwitches(Profile? profile) async {
-    final bool available;
-    try {
-      available = await loadRuleSwitches(profile) != null;
-    } catch (error) {
-      commonPrint.log('rule switches could not be resolved: $error');
-      return;
-    }
-    if (!mounted || available == _hasRuleSwitches) {
-      return;
-    }
-    setState(() => _hasRuleSwitches = available);
   }
 
   @override
   Widget build(BuildContext context) {
     final style = ref.watch(proxiesStyleSettingProvider);
+    final profileId = ref.watch(currentProfileIdProvider);
+    final hasRuleSwitches =
+        ref.watch(ruleSwitchesProvider(profileId)).value?.values.isNotEmpty ??
+        false;
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
+    final isInit = ref.watch(initProvider);
+    final isUnlisted =
+        !isInit &&
+        ref.watch(
+          currentGroupsStateProvider.select((state) => state.value.isEmpty),
+        );
     final picker = widget.picker;
-    final primaryAction = _buildPrimaryAction();
+    final mobile = ViewScope.isMobileOf(context);
+    final locate = IconButtonData(
+      glyph: AppGlyphs.locate,
+      onPressed: () => _proxiesTabKey.currentState?.scrollToGroupSelected(),
+      tooltip: context.appLocalizations.scrollToSelected,
+    );
+    final delay = _isTab && (picker || !mobile) ? _delayAction() : null;
     return Scaffold(
-      isLoading: isLoading,
+      isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,
-      primaryAction: primaryAction,
-      searchActions: [?primaryAction],
-      iconActions: [
-        if (_isTab && !picker)
-          IconButtonData(
-            glyph: AppGlyphs.locate,
-            onPressed: () {
-              _proxiesTabKey.currentState?.scrollToGroupSelected();
-            },
-            tooltip: context.appLocalizations.scrollToSelected,
-          ),
-      ],
-      menuItems: picker ? const [] : _buildMenuItems(context, style),
+      searchActions: [if (_isTab) delay ?? locate],
+      iconActions: [?delay, if (_isTab && !picker) locate],
+      menuItems: picker
+          ? const []
+          : _buildMenuItems(context, style, hasRuleSwitches: hasRuleSwitches),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {
+        _ when isUnlisted => const SizedBox.shrink(),
         ProxiesType.tab => _tabView,
         ProxiesType.list => const ProxiesListView(),
       },
