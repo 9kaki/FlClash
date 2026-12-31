@@ -192,5 +192,45 @@ void main() {
       ]);
       expect(result.config['mode'], 'rule');
     });
+
+    test('counts real merged proxies per member and skips generated ones', () {
+      final result = mergeBundleConfigs([
+        _member('甲', {
+          'proxies': [
+            _proxy('香港 01'),
+            {'name': '直连', 'type': 'direct'},
+          ],
+        }),
+        _member('乙', {
+          'proxies': [
+            _proxy('香港 01'),
+            _proxy('日本 01', 'b.example.com'),
+            {'name': '直连', 'type': 'direct'},
+          ],
+        }),
+      ]);
+      expect(result.report.proxies, 2);
+      expect(result.report.duplicates, 1);
+      expect(result.memberCounts, [1, 1]);
+      expect(
+        [
+          for (final proxy in result.config['proxies'] as List)
+            (proxy as Map)['name'],
+        ],
+        ['[ 甲 ] - 香港 01', '直连', '[ 乙 ] - 日本 01'],
+      );
+    });
+  });
+
+  group('bundleProxyCount', () {
+    test('counts only proxy maps', () {
+      expect(
+        bundleProxyCount({
+          'proxies': [_proxy('A'), _proxy('B'), 'not-a-map', null],
+        }),
+        2,
+      );
+      expect(bundleProxyCount(const {}), 0);
+    });
   });
 }

@@ -13,6 +13,7 @@ typedef MergeMember = ({
 typedef MergeResult = ({
   Map<String, dynamic> config,
   BundleReport report,
+  List<int> memberCounts,
   int conflicts,
 });
 
@@ -81,6 +82,7 @@ class _MergeCollector {
   var conflicts = 0;
   var duplicates = 0;
   var proxyCount = 0;
+  final memberCounts = <int>[];
 
   void add(MergeMember member) {
     final (renamedProxies, rename, kept) = _mergeProxies(
@@ -89,7 +91,9 @@ class _MergeCollector {
       fingerprints,
     );
     duplicates += renamedProxies;
-    proxyCount += kept.length;
+    final memberCount = kept.where((proxy) => !_isGeneratedProxy(proxy)).length;
+    proxyCount += memberCount;
+    memberCounts.add(memberCount);
     proxies.addAll(kept);
 
     final proxyProviderNames = _mergeProviders(
@@ -231,6 +235,7 @@ class _MergeCollector {
         duplicates: duplicates,
         groups: order.length,
       ),
+      memberCounts: memberCounts,
       conflicts: conflicts,
     );
   }

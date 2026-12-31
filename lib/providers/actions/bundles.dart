@@ -55,22 +55,25 @@ class BundlesAction extends _$BundlesAction {
     final profiles = ref.read(profilesProvider);
     final script = await ManagedScript.content();
     final options = await ManagedScript.options();
+    final filterNonRegion = await _filterNonRegionEnabled(script, options);
     final inputs = <MergeMember>[];
+    final memberIds = <int>[];
+    final rawCounts = <int, int>{};
     final failures = <int, String>{};
-    final counts = <int, int>{};
     for (final member in bundle.members) {
       final target = profiles.getProfile(member.id);
       if (target == null || target.type == ProfileType.custom) {
         continue;
       }
       try {
-        final config = await _memberConfig(target, script, options);
-        counts[member.id] = bundleProxyCount(config);
+        final memberConfig = await _memberConfig(target, script, options);
+        rawCounts[member.id] = memberConfig.proxies;
         inputs.add((
           prefix: member.prefix ?? bundlePrefixOf(target.realLabel),
           label: target.realLabel,
-          config: config,
+          config: memberConfig.config,
         ));
+        memberIds.add(member.id);
       } catch (error) {
         failures[member.id] = compactError(error);
       }
@@ -81,6 +84,12 @@ class BundlesAction extends _$BundlesAction {
       );
     }
     final result = mergeBundleConfigs(inputs);
+    final counts = <int, int>{
+      for (var index = 0; index < memberIds.length; index++)
+        memberIds[index]: filterNonRegion
+            ? result.memberCounts[index]
+            : rawCounts[memberIds[index]] ?? 0,
+    };
     final yaml = await encodeYamlTask(result.config);
     final issue = await _core.validateConfigWithData(utf8.encode(yaml));
     if (issue != null) {
@@ -122,7 +131,7 @@ class BundlesAction extends _$BundlesAction {
 
   /// The config a member contributes: its own script first, then the hosted
   /// script, both through the Core that runs them.
-  Future<Map<String, dynamic>> _memberConfig(
+  Future<({Map<String, dynamic> config, int proxies})> _memberConfig(
     Profile profile,
     String? script,
     Map<String, bool> options,
@@ -159,8 +168,9 @@ class BundlesAction extends _$BundlesAction {
       throw const MessageException('the profile is not a configuration');
     }
     var config = Map<String, dynamic>.from(decoded);
+    final proxies = bundleProxyCount(config);
     if (script == null) {
-      return config;
+      return (config: config, proxies: proxies);
     }
     try {
       config = await applyScriptWithCore(
@@ -172,7 +182,22 @@ class BundlesAction extends _$BundlesAction {
     } catch (error) {
       commonPrint.log('hosted script skipped for ${profile.realLabel}: $error');
     }
-    return config;
+    return (config: config, proxies: proxies);
+  }
+
+  Future<bool> _filterNonRegionEnabled(
+    String? script,
+    Map<String, bool> options,
+  ) async {
+    if (script == null) {
+      return false;
+    }
+    final stored = options['过滤非地区节点'];
+    if (stored != null) {
+      return stored;
+    }
+    final declared = await extractRuleOptions(script);
+    return declared.options['过滤非地区节点'] ?? false;
   }
 
   SubscriptionInfo? _usageOf(List<BundleMember> members) {
